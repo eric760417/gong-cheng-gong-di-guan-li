@@ -19,3 +19,16 @@
 
 - `main` 分支為正式版；推送到 `main` 會自動部署 GitHub Pages。
 - 發布新版 APK：推送 `v*` 標籤（例如 `v1.0.0`），Actions 會編譯並建立 Release。
+
+分享一個我整理的「工程工地管理」公版工具，免費使用：
+https://eric760417.github.io/gong-cheng-gong-di-guan-li/
+
+功能：案件與排程派工、施工照片、報價收支、施工計算、公共工程品管流程與表單（告示牌、品管登錄、品質計畫檢核、進度管理、查核扣點）。
+
+第一次開啟請先建立管理員帳號。手機可用瀏覽器「加入主畫面」安裝。資料只存在你自己的瀏覽器，不會上傳；換裝置不會自動同步，記得定期用內建功能匯出 JSON 備份。
+
+Android 也可以下載 APK：
+https://github.com/eric760417/gong-cheng-gong-di-guan-li/releases/download/v1.0.1/gong-cheng-gong-di-guan-li.apk
+（未簽章版，安裝時需允許「未知來源」）
+
+進階 AI 功能需填自己的 API Key，費用由使用者自行負擔；不填也能用範本草稿。
