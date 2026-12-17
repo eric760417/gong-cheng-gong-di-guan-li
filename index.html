@@ -860,7 +860,7 @@ function vCalc(){
   '<div class="card"><h2>磚牆數量</h2><div class="frow">'+calcField("bLen","牆長",5,"m")+calcField("bHei","牆高",3,"m")+'</div>'+
     fld("牆厚",'<select onchange="UI.calc.bThk=this.value;renderCalcOut()"><option value="0.5"'+(UI.calc.bThk==="0.5"?" selected":"")+'>半B牆（約 60 塊/㎡）</option><option value="1"'+(UI.calc.bThk==="1"?" selected":"")+'>1B牆（約 120 塊/㎡）</option></select>')+
     '<div id="outBrick" class="small"></div></div>'+
-  '</div><script>renderCalcOut()<\/script>';
+  '</div>';
   return h;
 }
 function renderCalcOut(){
@@ -1549,12 +1549,39 @@ function importJSON(input){
   });
 }
 function exportHTML(withData){
-  var html="<!doctype html>\n"+document.documentElement.outerHTML;
+  /* 從乾淨的 DOM 複本匯出：清掉目前畫面、彈窗、列印區與提示，
+     避免把登入後畫面或輸入欄位（含 API Key 欄位值）一起打包出去。
+     標籤字串一律拆開拼接，原始碼裡不出現完整的 script／body 結束標籤，
+     以免提前關閉主 script 區塊、讓後段程式碼變成頁面文字。 */
+  var root=document.documentElement.cloneNode(true);
+  ["app","modalRoot","printArea"].forEach(function(id){
+    var el=root.querySelector("#"+id); if(el) el.innerHTML="";
+  });
+  root.querySelectorAll(".toast").forEach(function(el){ el.remove(); });
+  root.querySelectorAll("input,textarea").forEach(function(el){ el.removeAttribute("value"); el.textContent=""; });
+  /* 只保留主程式 script；移除舊的嵌入資料 script，
+     這樣「空白公版」不會夾帶先前匯入的資料。 */
+  root.querySelectorAll("script").forEach(function(el){
+    if(el.textContent.indexOf("gongdi_public_v1")<0) el.remove();
+  });
+  var html="<!doctype html>\n"+root.outerHTML;
   if(withData){
     var copy=JSON.parse(JSON.stringify(DB));
     copy.settings.apiKey=""; copy.session=null;
-    var embed="<script>window.__EMBEDDED_DB__="+JSON.stringify(copy).replace(/</g,"\\u003c")+";<\/script>";
-    html=html.replace("<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}<\/script></body>", embed+"</body>");
+    var openTag="<scr"+"ipt>", closeTag="</scr"+"ipt>";
+    var embed=openTag+"window.__EMBEDDED_DB__="+
+      JSON.stringify(copy).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029")+
+      ";"+closeTag+"\n";
+    /* 嵌入資料必須插在主 script 之前，loadDB() 執行時才讀得到。
+       此時 html 裡唯一的 script 開頭標籤就是主程式本身
+       （字串內的標籤都已拆開，不會誤中程式碼裡的字串）。 */
+    var idx=html.indexOf(openTag);
+    if(idx>=0){
+      html=html.slice(0,idx)+embed+html.slice(idx);
+    }else{
+      var bodyClose="</bo"+"dy>", bi=html.lastIndexOf(bodyClose);
+      html=bi>=0?html.slice(0,bi)+embed+html.slice(bi):html+embed;
+    }
   }
   download(withData?"gongdi-with-data.html":"gongdi-public.html", html, "text/html");
   toast("HTML 已匯出（不含 API Key）");
@@ -1600,5 +1627,5 @@ function wipeAll(){
   }catch(e){}
 })();
 </script>
-</body>
+<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script></body>
 </html>
