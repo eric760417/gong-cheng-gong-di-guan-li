@@ -1,0 +1,1 @@
+{"background_color":"#0f3d2e","description":"工班裝修工程團隊的工地現場管理：排程派工、施工照片報告、報價收支、品管表單與施工計算。資料存放在使用者自己的瀏覽器。","display":"standalone","icons":[{"purpose":"any","sizes":"any","src":"icon.svg","type":"image/svg+xml"}],"lang":"zh-TW","name":"工程工地管理","orientation":"portrait","scope":"./","short_name":"工地管理","start_url":"./index.html","theme_color":"#0f3d2e"}
