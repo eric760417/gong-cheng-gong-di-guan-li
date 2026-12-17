@@ -1,0 +1,1604 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#b45309">
+<title>工程工地管理（公版）</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23b45309'/%3E%3Cpath d='M20 78 L50 25 L80 78 Z' fill='none' stroke='white' stroke-width='8'/%3E%3C/svg%3E">
+<link rel="manifest" href='data:application/manifest+json,{"name":"工程工地管理（公版）","short_name":"工地管理","start_url":".","display":"standalone","background_color":"#f6f4ef","theme_color":"#b45309","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23b45309%27/%3E%3Cpath d=%27M20 78 L50 25 L80 78 Z%27 fill=%27none%27 stroke=%27white%27 stroke-width=%278%27/%3E%3C/svg%3E","sizes":"any","type":"image/svg+xml","purpose":"any"}]}'>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f1ea; --panel:#fffdf8; --panel2:#efe9dd; --ink:#23201a; --muted:#6f6a5e;
+  --line:#ddd5c4; --accent:#b45309; --accent-ink:#fff7ed; --accent2:#0f766e;
+  --danger:#b91c1c; --warn:#b45309; --ok:#15803d; --info:#1d4ed8;
+  --chip:#f3ead9; --shadow:0 1px 2px rgba(60,45,10,.08),0 8px 24px -18px rgba(60,45,10,.35);
+  --radius:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#171512;--panel:#211e19;--panel2:#2a2620;--ink:#f0eadd;--muted:#a89f8d;--line:#3a352c;--accent:#f59e0b;--accent-ink:#231a05;--accent2:#2dd4bf;--danger:#f87171;--warn:#fbbf24;--ok:#4ade80;--info:#93c5fd;--chip:#33291a;--shadow:0 1px 2px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;font-size:15px;line-height:1.55;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+a{color:var(--accent)}
+/* layout */
+.shell{display:flex;min-height:100vh}
+.side{width:228px;flex:0 0 228px;background:var(--panel);border-right:1px solid var(--line);padding:18px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:2px 6px 14px;border-bottom:1px dashed var(--line);margin-bottom:12px}
+.brand .mark{width:38px;height:38px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink);font-weight:900;font-size:19px;flex:0 0 38px}
+.brand b{font-size:16px;display:block;line-height:1.25}
+.brand span{font-size:12px;color:var(--muted)}
+.navbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px 12px;min-height:42px;color:var(--ink);font-weight:500}
+.navbtn:hover{background:var(--panel2)}
+.navbtn.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.navbtn .ic{width:20px;text-align:center;flex:0 0 20px}
+.navgroup{font-size:11.5px;color:var(--muted);letter-spacing:.12em;margin:14px 12px 4px}
+.side .who{margin-top:16px;border-top:1px dashed var(--line);padding-top:12px;font-size:13px;color:var(--muted)}
+.main{flex:1;min-width:0;padding:20px 22px 90px;max-width:1180px;margin:0 auto;width:100%}
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.topbar h1{font-size:22px;margin:0;font-weight:900}
+.topbar .sub{color:var(--muted);font-size:13px}
+.bottomnav{display:none}
+@media(max-width:820px){
+  .side{display:none}
+  .main{padding:14px 14px 110px}
+  .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);z-index:40;padding:6px 4px calc(6px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .bottomnav button{flex:1;background:none;border:0;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:12px;color:var(--muted);border-radius:10px}
+  .bottomnav button .ic{font-size:19px;line-height:1}
+  .bottomnav button.on{color:var(--accent);font-weight:800;background:var(--chip)}
+}
+/* components */
+.btn{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);border-radius:10px;padding:8px 14px;min-height:38px;font-weight:700;text-decoration:none}
+.btn.ghost{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.btn.teal{background:var(--accent2);border-color:var(--accent2);color:#fff}
+.btn.danger{background:none;color:var(--danger);border-color:var(--danger)}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:13px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:16.5px;font-weight:800}
+.card h3{margin:14px 0 8px;font-size:14.5px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:820px){.g2,.g3,.g4{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.g3,.g4{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow)}
+.kpi .n{font-size:26px;font-weight:900;line-height:1.15}
+.kpi .t{color:var(--muted);font-size:13px}
+.kpi.alert{border-color:var(--danger)} .kpi.alert .n{color:var(--danger)}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;background:var(--chip);font-size:12px;font-weight:700;vertical-align:1px}
+.tag.red{background:#fee2e2;color:#991b1b}.tag.green{background:#dcfce7;color:#166534}.tag.blue{background:#dbeafe;color:#1e40af}.tag.amber{background:#fef3c7;color:#92400e}.tag.gray{background:var(--panel2);color:var(--muted)}
+@media(prefers-color-scheme:dark){.tag.red{background:#450a0a;color:#fca5a5}.tag.green{background:#052e16;color:#86efac}.tag.blue{background:#172554;color:#93c5fd}.tag.amber{background:#451a03;color:#fcd34d}}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row.between{justify-content:space-between}
+.muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
+.item{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--panel)}
+.item.overdue{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 5%,var(--panel))}
+.item .title{font-weight:800}
+.bar{height:9px;background:var(--panel2);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--accent2);border-radius:99px}
+.bar>i.plan{background:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:12.5px;letter-spacing:.04em}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:640px){table.resp thead{display:none}table.resp tr{display:block;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:6px 4px}table.resp td{display:flex;justify-content:space-between;gap:14px;border:0;padding:5px 10px}table.resp td::before{content:attr(data-l);color:var(--muted);font-size:12.5px;flex:0 0 auto}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;min-height:38px;font-weight:600}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.f{display:block;margin-bottom:12px;font-weight:600;font-size:13.5px}
+label.f>span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
+input[type=text],input[type=password],input[type=number],input[type=date],input[type=time],input[type=tel],input[type=email],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:40px}
+textarea{min-height:76px;resize:vertical}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.frow{grid-template-columns:1fr}}
+.checkline{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel)}
+.checkline input{width:20px;height:20px;margin-top:2px;flex:0 0 20px;accent-color:var(--accent)}
+.empty{text-align:center;color:var(--muted);padding:28px 12px;border:1.5px dashed var(--line);border-radius:var(--radius)}
+.notice{border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 8%,var(--panel));border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:14px}
+.notice.blue{border-color:var(--info);background:color-mix(in srgb,var(--info) 7%,var(--panel))}
+.photogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.photo{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.photo img{width:100%;height:130px;object-fit:cover;display:block;background:var(--panel2)}
+.photo .cap{padding:8px 10px;font-size:13px}
+.planwrap{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel2)}
+.planwrap img{width:100%;display:block}
+.pin{position:absolute;transform:translate(-50%,-100%);background:var(--danger);color:#fff;border:2px solid #fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;font-size:12px;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.35);cursor:pointer;padding:0 4px}
+.signboard{border:3px solid var(--ink);border-radius:6px;padding:18px;background:#fff;color:#111}
+.signboard h2{text-align:center;margin:0 0 4px;font-size:22px;letter-spacing:.3em}
+.signboard .en{text-align:center;color:#444;font-size:12px;letter-spacing:.15em;margin-bottom:12px}
+.signboard table td,.signboard table th{border:1px solid #999;color:#111}
+.signboard th{background:#eee;width:34%}
+.modalback{position:fixed;inset:0;background:rgba(20,15,5,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:0}
+@media(min-width:640px){.modalback{align-items:center;padding:20px}}
+.modal{background:var(--panel);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px}
+@media(min-width:640px){.modal{border-radius:18px}}
+.modal h2{margin:0 0 14px;font-size:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:80;font-weight:700;box-shadow:var(--shadow);max-width:92vw;text-align:center}
+.authwrap{min-height:100vh;display:grid;place-items:center;padding:20px}
+.authcard{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:var(--shadow)}
+.authcard h1{font-size:22px;margin:8px 0 4px}
+.meter{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden}.meter>i{display:block;height:100%;background:var(--accent)}
+#printArea{display:none}
+@media print{
+  body>*{display:none!important}
+  #printArea{display:block!important;color:#000;background:#fff;padding:10px;font-size:14px}
+  #printArea table{width:100%;border-collapse:collapse}
+  #printArea th,#printArea td{border:1px solid #888;padding:6px 8px;color:#000}
+  #printArea img{max-width:100%}
+}
+</style>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f3d2e"><link rel="icon" href="icon.svg"></head>
+<body>
+<div id="app"></div>
+<div id="modalRoot"></div>
+<div id="printArea"></div>
+<script>
+"use strict";
+/* ============ 工程工地管理（公版）============
+   靜態公版：所有資料存放在使用者自己瀏覽器的 localStorage。
+   不含任何個人資料、既有案件、帳號或 API Key。 */
+var LS_KEY = "gongdi_public_v1";
+var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); };
+var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
+var money = function(n){ n = Number(n)||0; return "NT$ " + n.toLocaleString("zh-TW",{maximumFractionDigits:0}); };
+var num = function(n){ return (Number(n)||0).toLocaleString("zh-TW",{maximumFractionDigits:2}); };
+var today = function(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+var nowTime = function(){ var d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); };
+
+var SEED_SERVICES = [
+ ["拆除工程","式",30000],["水電配管","式",85000],["泥作粉刷","坪",6500],["磁磚鋪貼","坪",9000],
+ ["木作裝潢","式",120000],["系統櫃","尺",6500],["油漆粉刷","坪",1800],["防水工程","坪",4500],
+ ["鋁窗工程","才",950],["木地板工程","坪",7500],["天花板工程","坪",3200],["空調安裝","台",45000],
+ ["衛浴設備","套",38000],["廚具安裝","式",95000],["清潔細清","坪",600]
+].map(function(s){ return {id:uid()+Math.random(),name:s[0],unit:s[1],price:s[2]}; });
+
+var QC_TEMPLATES = {
+ "混凝土工程":["坍度試驗合格","澆置前模板清潔完成","澆置連續無冷縫","搗實確實無蜂窩","養護措施到位","試體取樣送驗"],
+ "鋼筋工程":["鋼筋規格與圖說相符","間距與支數正確","搭接長度足夠","保護層墊塊設置","綁紮牢固無鬆動","預留筋位置正確"],
+ "模板工程":["模板尺寸與高程正確","支撐穩固無變形","接縫密合無漏漿","脫模劑塗布均勻","預埋件位置正確","拆模時間符合規定"],
+ "防水工程":["素地清潔乾燥","防水層塗布厚度足夠","牆角加強處理","試水 24 小時無滲漏","保護層施作完成","落水頭周邊密封"],
+ "磁磚工程":["磁磚規格與樣品相符","平整度與對縫正確","空心檢查合格","填縫飽滿均勻","洩水坡度正確","收邊矽利康完整"],
+ "油漆工程":["素地批土打磨平整","底漆塗布完整","面漆色澤均勻無流痕","陰陽角線條筆直","五金燈具保護完整","完工清潔無污染"]
+};
+var REBAR = [["D10",10,0.617],["D13",13,1.04],["D16",16,1.58],["D19",19,2.25],["D22",22,3.04],["D25",25,3.98],["D29",29,5.08],["D32",32,6.39],["D36",36,7.99]];
+
+var FLOW_STAGES = [
+ {stage:"1 招標訂定",steps:[
+   ["f11","契約訂定品質計畫章節要求","主辦機關"],["f12","訂定品管人員資格與人數","主辦機關"],["f13","告示牌規格納入契約","主辦機關"]]},
+ {stage:"2 開工前",steps:[
+   ["f21","品質計畫提送並核定","承攬廠商／監造"],["f22","品管人員登錄完成","承攬廠商"],["f23","預定進度表提送並核定","承攬廠商／監造"],["f24","工程告示牌報審並設置","承攬廠商"],["f25","施工計畫提送審查","承攬廠商／監造"]]},
+ {stage:"3 施工中",steps:[
+   ["f31","自主檢查落實執行","承攬廠商"],["f32","材料設備檢（試）驗","承攬廠商／監造"],["f33","進度更新與估驗計價","承攬廠商／監造"],["f34","缺失改善追蹤結案","承攬廠商／監造"]]},
+ {stage:"4 進度異常",steps:[
+   ["f41","工期展延申請與審查","承攬廠商／主辦"],["f42","趕工計畫提送執行","承攬廠商"]]},
+ {stage:"5 查核",steps:[
+   ["f51","工程施工查核準備","主辦／監造／廠商"],["f52","查核缺失扣點紀錄","查核小組"],["f53","查核缺失改善回覆","承攬廠商／監造"]]},
+ {stage:"6 竣工結算",steps:[
+   ["f61","竣工查驗","主辦／監造"],["f62","結算驗收","主辦機關"],["f63","品管人員解除登錄","承攬廠商"]]}
+];
+
+var DEDUCT_CATALOG = [
+ ["4.01.01","未訂定品質計畫或內容不全",2,4,"承攬廠商"],["4.01.02","品管人員未依規定登錄或資格不符",2,4,"承攬廠商"],
+ ["4.01.03","自主檢查未落實或紀錄不實",1,2,"承攬廠商"],["4.01.04","材料檢驗未依規定辦理",1,2,"承攬廠商"],
+ ["4.01.05","監造計畫未訂定或未落實",2,4,"監造單位"],["4.01.06","監造紀錄不完整",1,2,"監造單位"],
+ ["4.02.01","混凝土強度或坍度不符規定",2,4,"承攬廠商"],["4.02.02","鋼筋間距、支數不符圖說",1,2,"承攬廠商"],
+ ["4.02.03","鋼筋保護層厚度不足",1,2,"承攬廠商"],["4.02.04","混凝土表面蜂窩、裂縫未處理",1,2,"承攬廠商"],
+ ["4.02.05","防水施工不良或滲漏",1,2,"承攬廠商"],["4.02.06","尺寸、高程偏差超出容許值",1,2,"承攬廠商"],
+ ["5.01","施工進度落後未提趕工計畫",1,2,"承攬廠商"],["5.02","預定進度表未更新",1,1,"承攬廠商"],
+ ["5.03","監造未督促進度或未通報",1,2,"監造單位"],
+ ["6.01","勞工未戴安全帽或防護具",1,2,"承攬廠商"],["6.02","開口、臨邊未設防護",2,4,"承攬廠商"],
+ ["6.03","施工架未依規定搭設或檢查",1,2,"承攬廠商"],["6.04","工地環境髒亂、材料堆置不當",1,1,"承攬廠商"],
+ ["6.05","安全衛生查核未落實",1,2,"監造單位"]
+];
+
+function blankDB(){
+  return {v:1,cases:[],schedules:[],workers:[],photos:[],quotes:[],finance:[],daily:[],checks:[],defects:[],
+    plans:[],services:JSON.parse(JSON.stringify(SEED_SERVICES)),
+    pw:{signboard:[],qcStaff:[],qcPlan:[],progress:[],deduction:[]},flow:{},
+    accounts:[],session:null,settings:{company:"",apiProvider:"openai",apiKey:"",apiModel:""}};
+}
+var DB = loadDB();
+function loadDB(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){ var d = JSON.parse(raw); if(d && d.v===1) return d; }
+  }catch(e){}
+  if(window.__EMBEDDED_DB__){ try{ return JSON.parse(JSON.stringify(window.__EMBEDDED_DB__)); }catch(e){} }
+  return blankDB();
+}
+function save(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+  catch(e){ toast("⚠ 瀏覽器儲存空間不足，請先匯出備份並刪除部分照片"); }
+}
+function storageBytes(){ try{ return (localStorage.getItem(LS_KEY)||"").length*2; }catch(e){ return JSON.stringify(DB).length*2; } }
+
+/* ---- 金額級距判斷（公共工程） ---- */
+function tierOf(amount){
+  var a = Number(amount)||0;
+  if(a>=200000000) return {key:"huge",label:"巨額工程（2 億以上）",sign:"500 × 320 cm",plan:true,qc:true,full:true};
+  if(a>=50000000)  return {key:"audit",label:"查核金額以上（5,000 萬以上）",sign:"300 × 170 cm",plan:true,qc:true,full:true};
+  if(a>=20000000)  return {key:"qc",label:"2,000 萬以上（應置品管人員）",sign:"120 × 75 cm",plan:true,qc:true,full:false};
+  if(a>=1500000)   return {key:"plan",label:"150 萬以上（應訂品質計畫）",sign:"120 × 75 cm",plan:true,qc:false,full:false};
+  return {key:"small",label:"未達 150 萬",sign:"120 × 75 cm",plan:false,qc:false,full:false};
+}
+function tierBadges(c){
+  var t = tierOf(c.amount);
+  var h = '<span class="tag amber">'+esc(t.label)+'</span> ';
+  h += '<span class="tag '+(t.plan?"blue":"gray")+'">品質計畫'+(t.plan?"應訂":"免")+'</span> ';
+  h += '<span class="tag '+(t.qc?"blue":"gray")+'">品管人員'+(t.qc?(t.full?"專職":"應置"):"免")+'</span> ';
+  h += '<span class="tag gray">告示牌 '+t.sign+'</span>';
+  return h;
+}
+
+/* ---- 帳號與權限（本機模式） ---- */
+var ROLES = {admin:"管理員",director:"工地主任",worker:"師傅",viewer:"唯讀業主"};
+function me(){ return DB.accounts.find(function(a){return a.id===DB.session && a.active!==false;}) || null; }
+function isAdmin(){ var m=me(); return m && m.role==="admin"; }
+function canEdit(){ var m=me(); return m && m.role!=="viewer"; }
+function canFinance(){ var m=me(); return m && (m.role==="admin"||m.role==="director"); }
+function visibleCases(){
+  var m = me(); if(!m) return [];
+  if(m.role==="viewer") return DB.cases.filter(function(c){ return (m.caseIds||[]).indexOf(c.id)>=0; });
+  if(m.role==="worker"){
+    var ids = {}; DB.schedules.forEach(function(s){ if(s.workerId===m.workerId) ids[s.caseId]=1; });
+    return DB.cases.filter(function(c){ return ids[c.id]; });
+  }
+  return DB.cases;
+}
+function caseName(id){ var c=DB.cases.find(function(x){return x.id===id;}); return c?c.name:"（未指定案件）"; }
+function workerName(id){ var w=DB.workers.find(function(x){return x.id===id;}); return w?w.name:"（未指派）"; }
+async function hashPw(pw){
+  try{
+    var buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("gongdi:"+pw));
+    return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,"0");}).join("");
+  }catch(e){
+    var h=0; for(var i=0;i<pw.length;i++){ h=(h*31+pw.charCodeAt(i))>>>0; } return "h"+h.toString(16);
+  }
+}
+
+/* ---- UI 狀態 ---- */
+var UI = {view:"overview",qcTab:"daily",pwTab:"flow",pwCase:"",caseQ:"",schedFilter:"all",photoCat:"all",
+  calc:{},quoteDraft:null,deductDraft:null,signDraft:null,aiOut:"",aiTpl:"progress",planOpen:""};
+var formHandler = null, sureHandler = null;
+function toast(msg){
+  var t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t);
+  setTimeout(function(){ t.remove(); },2600);
+}
+function openModal(title, bodyHTML){
+  document.getElementById("modalRoot").innerHTML =
+    '<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal" role="dialog" aria-label="'+esc(title)+'">'+
+    '<div class="row between"><h2>'+esc(title)+'</h2><button class="btn ghost sm" onclick="closeModal()" aria-label="關閉">✕</button></div>'+bodyHTML+'</div></div>';
+}
+function closeModal(){ document.getElementById("modalRoot").innerHTML=""; formHandler=null; }
+function openForm(title, fieldsHTML, handler, submitLabel){
+  formHandler = handler;
+  openModal(title, '<form id="modalForm">'+fieldsHTML+
+    '<div class="row" style="margin-top:16px"><button type="submit" class="btn">'+esc(submitLabel||"儲存")+'</button>'+
+    '<button type="button" class="btn ghost" onclick="closeModal()">取消</button></div></form>');
+  document.getElementById("modalForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var fd = new FormData(ev.target), obj={};
+    fd.forEach(function(v,k){ if(obj[k]!==undefined){ if(!Array.isArray(obj[k])) obj[k]=[obj[k]]; obj[k].push(v); } else obj[k]=v; });
+    if(formHandler) formHandler(obj);
+  });
+}
+function askSure(msg, fn){
+  sureHandler = fn;
+  openModal("確認", '<p>'+esc(msg)+'</p><div class="row"><button class="btn danger" onclick="doSure()">確定</button><button class="btn ghost" onclick="closeModal()">取消</button></div>');
+}
+function doSure(){ var f=sureHandler; closeModal(); if(f) f(); }
+function delItem(coll, id, label){
+  askSure("確定要刪除「"+label+"」？此動作無法復原。", function(){
+    DB[coll] = DB[coll].filter(function(x){return x.id!==id;}); save(); render(); toast("已刪除");
+  });
+}
+function fld(label, inner){ return '<label class="f"><span>'+esc(label)+'</span>'+inner+'</label>'; }
+function inp(name, val, type, extra){ return '<input type="'+(type||"text")+'" name="'+name+'" value="'+esc(val==null?"":val)+'" '+(extra||"")+'>'; }
+function sel(name, opts, val){
+  return '<select name="'+name+'">'+opts.map(function(o){
+    var v=Array.isArray(o)?o[0]:o, t=Array.isArray(o)?o[1]:o;
+    return '<option value="'+esc(v)+'"'+(String(v)===String(val)?" selected":"")+'>'+esc(t)+'</option>';
+  }).join("")+'</select>';
+}
+function caseOpts(includeEmpty){
+  var o = visibleCases().map(function(c){return [c.id,c.name];});
+  return includeEmpty ? [["","（未指定）"]].concat(o) : o;
+}
+function workerOpts(includeEmpty){
+  var o = DB.workers.map(function(w){return [w.id,w.name+(w.trade?"（"+w.trade+"）":"")];});
+  return includeEmpty ? [["","（未指派）"]].concat(o) : o;
+}
+function statusTag(s){
+  var map={"進行中":"blue","未開始":"gray","已完成":"green","已結案":"green","待改善":"red","改善中":"amber","逾期":"red","已打卡":"green","已回報":"green","待審":"amber","核定":"green","退回":"red","登錄中":"green","已解除":"gray","草稿":"gray","已送出":"blue","已核准":"green","暫停":"amber"};
+  return '<span class="tag '+(map[s]||"gray")+'">'+esc(s)+'</span>';
+}
+function printHTML(title, body){
+  var full = "<h2>"+esc(title)+"</h2>"+body+
+    '<p style="color:#666;font-size:12px">列印日期：'+today()+(DB.settings.company?"｜"+esc(DB.settings.company):"")+"</p>";
+  document.getElementById("printArea").innerHTML = full;
+  openModal(title, '<div style="background:#fff;color:#111;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto">'+full+'</div>'+
+    '<p class="small muted" style="margin-top:10px">列印方式：用瀏覽器選單「列印」（電腦 Ctrl+P／手機分享選單的列印），版面已設定只輸出這份報告。</p>'+
+    '<button class="btn ghost" onclick="closeModal()">關閉預覽</button>');
+}
+function download(name, content, type){
+  var blob = new Blob([content],{type:type||"application/octet-stream"});
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name;
+  document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},400);
+}
+
+/* ================= 登入 / 建立管理員 ================= */
+function renderAuth(){
+  var app = document.getElementById("app");
+  var localNote = '<div class="notice blue" style="margin-top:16px"><b>本機模式說明</b><br>帳號與所有資料只存在這台裝置的瀏覽器（localStorage），不同裝置不互通，也不是雲端帳號。換裝置或清除瀏覽器資料前，請先在「設定」匯出 JSON 備份。</div>';
+  if(DB.accounts.length===0){
+    app.innerHTML = '<div class="authwrap"><div class="authcard">'+
+      '<div class="brand" style="border:0;margin:0;padding:0"><div class="mark">工</div><div><b>工程工地管理（公版）</b><span>靜態公版・資料存自己的瀏覽器</span></div></div>'+
+      '<h1>首次使用：建立管理員帳號</h1><p class="muted small">建立後即可新增案件、排程、師傅與品管表單；之後可在「設定」新增主任、師傅、業主等本機帳號分權限使用。</p>'+
+      '<form id="setupForm">'+
+      fld("管理員姓名", inp("name","","text",'required placeholder="例如：王主任"'))+
+      fld("帳號", inp("username","","text",'required autocomplete="username" placeholder="例如：admin"'))+
+      fld("密碼（至少 8 字元）", inp("password","","password",'required minlength="8" autocomplete="new-password"'))+
+      fld("公司／單位名稱（選填，顯示於報表）", inp("company","","text",'placeholder="例如：○○營造有限公司"'))+
+      '<button class="btn" style="width:100%;justify-content:center;min-height:46px">建立管理員並開始使用</button></form>'+localNote+'</div></div>';
+    document.getElementById("setupForm").addEventListener("submit", async function(ev){
+      ev.preventDefault(); var fd=new FormData(ev.target);
+      var acc={id:uid(),username:String(fd.get("username")).trim(),name:String(fd.get("name")).trim(),
+        role:"admin",pwHash:await hashPw(String(fd.get("password"))),workerId:"",caseIds:[],active:true};
+      DB.accounts.push(acc); DB.session=acc.id; DB.settings.company=String(fd.get("company")||"").trim();
+      save(); render(); toast("管理員帳號已建立，歡迎使用");
+    });
+    return;
+  }
+  app.innerHTML = '<div class="authwrap"><div class="authcard">'+
+    '<div class="brand" style="border:0;margin:0;padding:0"><div class="mark">工</div><div><b>工程工地管理（公版）</b><span>靜態公版・資料存自己的瀏覽器</span></div></div>'+
+    '<h1>登入</h1><p class="muted small">使用本機帳號登入（管理員／主任／師傅／唯讀業主）。</p>'+
+    '<form id="loginForm">'+
+    fld("帳號", inp("username","","text",'required autocomplete="username"'))+
+    fld("密碼", inp("password","","password",'required autocomplete="current-password"'))+
+    '<div id="loginErr" class="small" style="color:var(--danger);margin-bottom:8px"></div>'+
+    '<button class="btn" style="width:100%;justify-content:center;min-height:46px">登入</button></form>'+localNote+'</div></div>';
+  document.getElementById("loginForm").addEventListener("submit", async function(ev){
+    ev.preventDefault(); var fd=new FormData(ev.target);
+    var u=String(fd.get("username")).trim(), h=await hashPw(String(fd.get("password")));
+    var acc=DB.accounts.find(function(a){return a.username===u && a.pwHash===h && a.active!==false;});
+    if(!acc){ document.getElementById("loginErr").textContent="帳號或密碼不正確，或帳號已停用。"; return; }
+    DB.session=acc.id; save(); render(); toast("歡迎，"+acc.name);
+  });
+}
+function logout(){ DB.session=null; save(); render(); }
+
+/* ================= 主框架 ================= */
+var NAV = [
+ ["overview","總覽","▦",""],["cases","案件","▤",""],["schedules","排程派工","◷",""],["workers","師傅名冊","⚒",""],
+ ["photos","施工照片","▣","現場"],["qc","品管中心","✓","現場"],["pw","公共工程","§","現場"],
+ ["quotes","報價單","$","經營"],["finance","材料收支","⇄","經營"],["calc","施工計算","∑","經營"],
+ ["ai","AI 草稿助理","✎","工具"],["settings","設定與帳號","⚙","工具"]
+];
+function go(view){ UI.view=view; render(); window.scrollTo(0,0); }
+function render(){
+  var m = me();
+  if(!m){ renderAuth(); return; }
+  if(UI.view==="finance" && !canFinance()) UI.view="overview";
+  if(UI.view==="quotes" && !canFinance()) UI.view="overview";
+  var groups={}, order=[];
+  NAV.forEach(function(n){ if(n[0]==="finance"||n[0]==="quotes"){ if(!canFinance()) return; }
+    var g=n[3]||"工作台"; if(!groups[g]){groups[g]=[];order.push(g);} groups[g].push(n); });
+  var side = '<aside class="side"><div class="brand"><div class="mark">工</div><div><b>工程工地管理</b><span>公版・本機儲存</span></div></div>'+
+    order.map(function(g){ return '<div class="navgroup">'+g+'</div>'+groups[g].map(function(n){
+      return '<button class="navbtn'+(UI.view===n[0]?" on":"")+'" onclick="go(\''+n[0]+'\')"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
+    }).join(""); }).join("")+
+    '<div class="who">'+esc(m.name)+'（'+ROLES[m.role]+'）<br><span class="tiny">資料只存在此瀏覽器</span><br>'+
+    '<button class="btn ghost sm" style="margin-top:8px" onclick="logout()">登出／切換帳號</button></div></aside>';
+  var bottom = '<nav class="bottomnav">'+
+    [["overview","總覽","▦"],["cases","案件","▤"],["schedules","排程","◷"],["qc","品管","✓"],["more","更多","≡"]].map(function(n){
+      var on = UI.view===n[0] || (n[0]==="more" && ["workers","photos","pw","quotes","finance","calc","ai","settings"].indexOf(UI.view)>=0);
+      return '<button class="'+(on?"on":"")+'" onclick="'+(n[0]==="more"?"openMore()":"go('"+n[0]+"')")+'"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
+    }).join("")+'</nav>';
+  var views={overview:vOverview,cases:vCases,schedules:vSchedules,workers:vWorkers,photos:vPhotos,
+    quotes:vQuotes,finance:vFinance,calc:vCalc,qc:vQC,pw:vPW,ai:vAI,settings:vSettings};
+  document.getElementById("app").innerHTML = '<div class="shell">'+side+'<main class="main">'+(views[UI.view]||vOverview)()+'</main></div>'+bottom;
+}
+function openMore(){
+  var items = NAV.filter(function(n){ return ["workers","photos","pw","quotes","finance","calc","ai","settings"].indexOf(n[0])>=0 && (canFinance()||(n[0]!=="quotes"&&n[0]!=="finance")); });
+  openModal("更多功能", items.map(function(n){
+    return '<button class="navbtn" onclick="closeModal();go(\''+n[0]+'\')"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
+  }).join("")+'<button class="navbtn" onclick="closeModal();logout()"><span class="ic">⇥</span>登出／切換帳號</button>');
+}
+function pageHead(title, sub, actions){
+  return '<div class="topbar"><div><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+esc(sub)+'</div>':"")+'</div><div class="row">'+(actions||"")+'</div></div>';
+}
+function overdueSchedules(){
+  var m=me();
+  return DB.schedules.filter(function(s){
+    if(s.status==="已完成"||s.date>=today()) return false;
+    if(m.role==="worker" && s.workerId!==m.workerId) return false;
+    if(m.role==="viewer" && (m.caseIds||[]).indexOf(s.caseId)<0) return false;
+    return true;
+  }).sort(function(a,b){return a.date<b.date?-1:1;});
+}
+function openDefects(){
+  var m=me();
+  return DB.defects.filter(function(d){
+    if(d.status==="已結案") return false;
+    if(m.role==="viewer" && (m.caseIds||[]).indexOf(d.caseId)<0) return false;
+    return true;
+  }).sort(function(a,b){
+    var ao=a.due&&a.due<today()?0:1, bo=b.due&&b.due<today()?0:1;
+    if(ao!==bo) return ao-bo; return (a.due||"9999")<(b.due||"9999")?-1:1;
+  });
+}
+function flowProgress(caseId){
+  var total=0,done=0, f=DB.flow[caseId]||{};
+  FLOW_STAGES.forEach(function(s){ s.steps.forEach(function(st){ total++; if(f[st[0]]) done++; }); });
+  return {done:done,total:total,pct:total?Math.round(done/total*100):0};
+}
+function setFlow(caseId, stepId, val){
+  if(!caseId) return;
+  if(!DB.flow[caseId]) DB.flow[caseId]={};
+  DB.flow[caseId][stepId]=!!val; save();
+}
+
+/* ================= 總覽 ================= */
+function vOverview(){
+  var cases=visibleCases(), od=overdueSchedules(), defs=openDefects();
+  var odDef=defs.filter(function(d){return d.due&&d.due<today();});
+  var todaySched=DB.schedules.filter(function(s){return s.date===today() && (me().role!=="worker"||s.workerId===me().workerId);});
+  var deductTotal=DB.pw.deduction.reduce(function(sum,d){return sum+(Number(d.total)||0);},0);
+  var inc=DB.finance.filter(function(f){return f.type==="收入";}).reduce(function(s,f){return s+(Number(f.amount)||0);},0);
+  var exp=DB.finance.filter(function(f){return f.type==="支出";}).reduce(function(s,f){return s+(Number(f.amount)||0);},0);
+  var h=pageHead("總覽", today()+"・"+me().name+"（"+ROLES[me().role]+"）",
+    canEdit()?'<button class="btn" onclick="editCase()">＋ 新增案件</button><button class="btn ghost" onclick="editSchedule()">＋ 新增排程</button>':"");
+  if(cases.length===0 && DB.accounts.length<=1){
+    h+='<div class="notice blue"><b>開始使用：</b>先到「師傅名冊」新增師傅，再「新增案件」（填工程金額會自動判斷公共工程級距），接著排程派工。所有資料只存在這個瀏覽器，記得定期到「設定」匯出 JSON 備份。</div>';
+  }
+  h+='<div class="grid g4" style="margin-bottom:14px">'+
+    '<div class="kpi"><div class="n">'+cases.length+'</div><div class="t">案件（進行中 '+cases.filter(function(c){return c.status==="進行中";}).length+'）</div></div>'+
+    '<div class="kpi'+(od.length?" alert":"")+'"><div class="n">'+od.length+'</div><div class="t">逾期排程</div></div>'+
+    '<div class="kpi'+(odDef.length?" alert":"")+'"><div class="n">'+defs.length+'</div><div class="t">未結案缺失（逾期 '+odDef.length+'）</div></div>'+
+    '<div class="kpi"><div class="n">'+todaySched.length+'</div><div class="t">今日排程</div></div></div>';
+  if(od.length||odDef.length){
+    h+='<div class="card"><h2>⚠ 逾期置頂</h2>'+
+      od.map(function(s){return '<div class="item overdue"><span class="title">'+esc(s.title)+'</span> '+statusTag("逾期")+
+        '<div class="small muted">'+esc(caseName(s.caseId))+'・'+esc(workerName(s.workerId))+'・原定 '+esc(s.date)+'</div></div>';}).join("")+
+      odDef.map(function(d){return '<div class="item overdue"><span class="title">缺失：'+esc(d.title)+'</span> '+statusTag("逾期")+
+        '<div class="small muted">'+esc(caseName(d.caseId))+'・改善期限 '+esc(d.due)+'</div></div>';}).join("")+'</div>';
+  }
+  h+='<div class="grid g2"><div class="card"><h2>今日排程</h2>'+
+    (todaySched.length?todaySched.map(function(s){return schedItem(s);}).join(""):'<div class="empty">今日尚無排程</div>')+'</div>'+
+    '<div class="card"><h2>案件進度</h2>'+
+    (cases.length?cases.slice(0,6).map(function(c){
+      var fp=flowProgress(c.id);
+      return '<div style="margin-bottom:12px"><div class="row between"><b>'+esc(c.name)+'</b>'+statusTag(c.status)+'</div>'+
+      '<div class="small muted">施工進度 '+(Number(c.progress)||0)+'%・品管流程 '+fp.done+'/'+fp.total+'</div>'+
+      '<div class="bar"><i style="width:'+(Number(c.progress)||0)+'%"></i></div></div>';
+    }).join(""):'<div class="empty">尚無案件</div>')+'</div></div>';
+  if(canFinance()){
+    h+='<div class="grid g3"><div class="kpi"><div class="n">'+money(inc)+'</div><div class="t">累計收入</div></div>'+
+      '<div class="kpi"><div class="n">'+money(exp)+'</div><div class="t">累計支出（材料／工資）</div></div>'+
+      '<div class="kpi"><div class="n">'+money(inc-exp)+'</div><div class="t">毛利'+(inc?"（毛利率 "+Math.round((inc-exp)/inc*100)+"%）":"")+'</div></div></div>'+
+      '<p class="small muted" style="margin-top:10px">查核扣點累計：<b>'+deductTotal+'</b> 點（'+DB.pw.deduction.length+' 張紀錄表）</p>';
+  }
+  return h;
+}
+
+/* ================= 案件 ================= */
+function vCases(){
+  var q=UI.caseQ.toLowerCase();
+  var list=visibleCases().filter(function(c){return !q||(c.name+c.client+c.address).toLowerCase().indexOf(q)>=0;});
+  var h=pageHead("案件","工程金額自動判斷公共工程級距與應辦品管事項",
+    canEdit()&&me().role!=="worker"?'<button class="btn" onclick="editCase()">＋ 新增案件</button>':"");
+  h+='<div class="card"><input type="text" placeholder="搜尋案件名稱、業主、地址…" value="'+esc(UI.caseQ)+'" oninput="UI.caseQ=this.value;render();var i=document.querySelector(\'.card input\');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>';
+  if(!list.length) return h+'<div class="empty">尚無案件'+(me().role==="worker"?"（師傅只看指派給自己的案件）":me().role==="viewer"?"（業主只看管理員指定的案件）":"，點右上「新增案件」開始")+'</div>';
+  return h+list.map(function(c){
+    var fp=flowProgress(c.id);
+    var preDone=["f21","f22","f23","f24"].every(function(s){return (DB.flow[c.id]||{})[s];});
+    return '<div class="item"><div class="row between"><span class="title" style="font-size:16.5px">'+esc(c.name)+'</span>'+statusTag(c.status)+'</div>'+
+    '<div class="small muted">'+esc(c.client||"")+(c.address?"・"+esc(c.address):"")+(c.startDate?"・"+esc(c.startDate)+" ~ "+esc(c.endDate||""):"")+'</div>'+
+    (me().role!=="worker"?'<div style="margin:6px 0"><b>'+money(c.amount)+'</b> '+tierBadges(c)+'</div>':"")+
+    '<div class="small">施工進度 <b>'+(Number(c.progress)||0)+'%</b>・品管流程 '+fp.done+'/'+fp.total+
+    (c.status==="進行中"&&!preDone?' <span class="tag red">開工前事項未完成</span>':"")+'</div>'+
+    '<div class="bar" style="margin:6px 0"><i style="width:'+(Number(c.progress)||0)+'%"></i></div>'+
+    (c.notes?'<div class="small muted">'+esc(c.notes)+'</div>':"")+
+    '<div class="row" style="margin-top:8px">'+
+      (canEdit()&&me().role!=="worker"?'<button class="btn ghost sm" onclick="editCase(\''+c.id+'\')">編輯</button>':"")+
+      '<button class="btn ghost sm" onclick="UI.pwCase=\''+c.id+'\';UI.pwTab=\'flow\';go(\'pw\')">品管流程</button>'+
+      '<button class="btn ghost sm" onclick="caseReport(\''+c.id+'\')">列印報告</button>'+
+      (canEdit()&&me().role!=="worker"?'<button class="btn danger sm" onclick="delItem(\'cases\',\''+c.id+'\',\''+esc(c.name).replace(/'/g,"")+'\')">刪除</button>':"")+
+    '</div></div>';
+  }).join("");
+}
+function editCase(id){
+  var c=DB.cases.find(function(x){return x.id===id;})||{name:"",client:"",address:"",amount:"",contractor:"",supervisor:"",startDate:today(),endDate:"",status:"進行中",progress:0,notes:""};
+  openForm(id?"編輯案件":"新增案件",
+    fld("案件名稱 *",inp("name",c.name,"text","required"))+
+    '<div class="frow">'+fld("業主／主辦機關",inp("client",c.client))+fld("工程金額（元）",inp("amount",c.amount,"number",'min="0" placeholder="填寫後自動判級距"'))+'</div>'+
+    fld("工地地址",inp("address",c.address))+
+    '<div class="frow">'+fld("施工廠商",inp("contractor",c.contractor))+fld("監造單位",inp("supervisor",c.supervisor))+'</div>'+
+    '<div class="frow">'+fld("開工日期",inp("startDate",c.startDate,"date"))+fld("預定完工",inp("endDate",c.endDate,"date"))+'</div>'+
+    '<div class="frow">'+fld("狀態",sel("status",["未開始","進行中","暫停","已完成","已結案"],c.status))+
+    fld("施工進度 %",inp("progress",c.progress,"number",'min="0" max="100"'))+'</div>'+
+    fld("備註",'<textarea name="notes">'+esc(c.notes)+'</textarea>'),
+    function(o){
+      o.amount=Number(o.amount)||0; o.progress=Math.max(0,Math.min(100,Number(o.progress)||0));
+      if(id){ Object.assign(c,o); } else { o.id=uid(); DB.cases.push(o); }
+      save(); closeModal(); render(); toast("案件已儲存，級距："+tierOf(o.amount).label);
+    });
+}
+function caseReport(id){
+  var c=DB.cases.find(function(x){return x.id===id;}); if(!c) return;
+  var sched=DB.schedules.filter(function(s){return s.caseId===id;});
+  var defs=DB.defects.filter(function(d){return d.caseId===id;});
+  var photos=DB.photos.filter(function(p){return p.caseId===id;});
+  printHTML("案件報告："+c.name,
+    "<table><tr><th>業主／主辦機關</th><td>"+esc(c.client)+"</td><th>工程金額</th><td>"+money(c.amount)+"</td></tr>"+
+    "<tr><th>地址</th><td>"+esc(c.address)+"</td><th>狀態／進度</th><td>"+esc(c.status)+"／"+(Number(c.progress)||0)+"%</td></tr>"+
+    "<tr><th>施工廠商</th><td>"+esc(c.contractor)+"</td><th>監造單位</th><td>"+esc(c.supervisor)+"</td></tr></table>"+
+    "<h3>排程（"+sched.length+"）</h3>"+(sched.map(function(s){return "<p>"+esc(s.date)+" "+esc(s.title)+"（"+esc(workerName(s.workerId))+"）"+esc(s.status)+"</p>";}).join("")||"<p>無</p>")+
+    "<h3>缺失（"+defs.length+"）</h3>"+(defs.map(function(d){return "<p>"+esc(d.title)+"（"+esc(d.status)+"，期限 "+esc(d.due||"—")+"）</p>";}).join("")||"<p>無</p>")+
+    "<h3>施工照片（"+photos.length+"）</h3>"+photos.map(function(p){return '<p><img src="'+p.img+'" style="max-width:320px"><br>'+esc(p.date)+" "+esc(p.category)+" "+esc(p.caption)+"</p>";}).join(""));
+}
+
+/* ================= 排程派工 ================= */
+function schedItem(s){
+  var od=s.status!=="已完成"&&s.date<today();
+  return '<div class="item'+(od?" overdue":"")+'"><div class="row between"><span class="title">'+esc(s.title)+'</span>'+
+    (od?statusTag("逾期"):statusTag(s.status))+'</div>'+
+    '<div class="small muted">'+esc(s.date)+(s.time?" "+esc(s.time):"")+'・'+esc(caseName(s.caseId))+'・'+esc(workerName(s.workerId))+'</div>'+
+    (s.checkIn?'<div class="small">打卡：'+esc(s.checkIn)+(s.checkOut?" → "+esc(s.checkOut):"")+'</div>':"")+
+    (s.report?'<div class="small">回報：'+esc(s.report)+'</div>':"")+
+    '<div class="row" style="margin-top:8px">'+
+    (canEdit()&&!s.checkIn?'<button class="btn teal sm" onclick="checkIn(\''+s.id+'\')">打卡到場</button>':"")+
+    (canEdit()&&s.checkIn&&!s.checkOut?'<button class="btn ghost sm" onclick="checkOut(\''+s.id+'\')">打卡離場</button>':"")+
+    (canEdit()?'<button class="btn ghost sm" onclick="reportSched(\''+s.id+'\')">回報進度</button>':"")+
+    (canEdit()&&me().role!=="worker"?'<button class="btn ghost sm" onclick="editSchedule(\''+s.id+'\')">編輯</button>'+
+      '<button class="btn danger sm" onclick="delItem(\'schedules\',\''+s.id+'\',\''+esc(s.title).replace(/'/g,"")+'\')">刪除</button>':"")+
+    '</div></div>';
+}
+function vSchedules(){
+  var m=me();
+  var list=DB.schedules.filter(function(s){
+    if(m.role==="worker"&&s.workerId!==m.workerId) return false;
+    if(m.role==="viewer"&&(m.caseIds||[]).indexOf(s.caseId)<0) return false;
+    if(UI.schedFilter==="today") return s.date===today();
+    if(UI.schedFilter==="overdue") return s.status!=="已完成"&&s.date<today();
+    if(UI.schedFilter==="open") return s.status!=="已完成";
+    return true;
+  }).sort(function(a,b){
+    var ao=(a.status!=="已完成"&&a.date<today())?0:1, bo=(b.status!=="已完成"&&b.date<today())?0:1;
+    if(ao!==bo) return ao-bo; return a.date<b.date?-1:1;
+  });
+  var h=pageHead("排程派工","逾期自動置頂・師傅可打卡回報",
+    canEdit()&&m.role!=="worker"?'<button class="btn" onclick="editSchedule()">＋ 新增排程</button>':"");
+  h+='<div class="tabs">'+[["all","全部"],["today","今日"],["open","未完成"],["overdue","逾期"]].map(function(t){
+    return '<button class="'+(UI.schedFilter===t[0]?"on":"")+'" onclick="UI.schedFilter=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join("")+'</div>';
+  return h+(list.length?list.map(schedItem).join(""):'<div class="empty">尚無排程</div>');
+}
+function editSchedule(id){
+  var s=DB.schedules.find(function(x){return x.id===id;})||{title:"",caseId:"",workerId:"",date:today(),time:"08:00",status:"未開始",report:""};
+  openForm(id?"編輯排程":"新增排程派工",
+    fld("工作項目 *",inp("title",s.title,"text","required"))+
+    '<div class="frow">'+fld("案件",sel("caseId",caseOpts(true),s.caseId))+fld("指派師傅",sel("workerId",workerOpts(true),s.workerId))+'</div>'+
+    '<div class="frow">'+fld("日期",inp("date",s.date,"date"))+fld("時間",inp("time",s.time,"time"))+'</div>'+
+    fld("狀態",sel("status",["未開始","進行中","已完成"],s.status)),
+    function(o){
+      if(id) Object.assign(s,o); else { o.id=uid(); o.checkIn="";o.checkOut="";o.report=""; DB.schedules.push(o); }
+      save(); closeModal(); render(); toast("排程已儲存");
+    });
+}
+function checkIn(id){ var s=DB.schedules.find(function(x){return x.id===id;}); s.checkIn=today()+" "+nowTime(); s.status="進行中"; save(); render(); toast("已打卡到場"); }
+function checkOut(id){ var s=DB.schedules.find(function(x){return x.id===id;}); s.checkOut=today()+" "+nowTime(); save(); render(); toast("已打卡離場"); }
+function reportSched(id){
+  var s=DB.schedules.find(function(x){return x.id===id;});
+  openForm("回報進度："+s.title,
+    fld("回報內容",'<textarea name="report" placeholder="今日完成事項、問題、需支援事項…">'+esc(s.report||"")+'</textarea>')+
+    fld("狀態",sel("status",["進行中","已完成"],s.status==="已完成"?"已完成":"進行中")),
+    function(o){ s.report=o.report; s.status=o.status; save(); closeModal(); render(); toast("已回報"); },"送出回報");
+}
+
+/* ================= 師傅名冊 ================= */
+function vWorkers(){
+  var h=pageHead("師傅名冊","派工與帳號綁定用",
+    canEdit()&&me().role!=="worker"?'<button class="btn" onclick="editWorker()">＋ 新增師傅</button>':"");
+  if(!DB.workers.length) return h+'<div class="empty">尚無師傅資料</div>';
+  return h+'<div class="card"><table class="resp"><thead><tr><th>姓名</th><th>工種</th><th>電話</th>'+(canFinance()?"<th class='num'>日薪</th>":"")+'<th>今日排程</th><th></th></tr></thead><tbody>'+
+    DB.workers.map(function(w){
+      var t=DB.schedules.filter(function(s){return s.workerId===w.id&&s.date===today();}).length;
+      return '<tr><td data-l="姓名"><b>'+esc(w.name)+'</b>'+(w.notes?'<div class="tiny muted">'+esc(w.notes)+'</div>':"")+'</td>'+
+      '<td data-l="工種">'+esc(w.trade)+'</td><td data-l="電話">'+(w.phone?'<a href="tel:'+esc(w.phone)+'">'+esc(w.phone)+'</a>':"—")+'</td>'+
+      (canFinance()?'<td data-l="日薪" class="num">'+money(w.wage)+'</td>':"")+
+      '<td data-l="今日排程">'+t+' 件</td><td>'+
+      (canEdit()&&me().role!=="worker"?'<button class="btn ghost sm" onclick="editWorker(\''+w.id+'\')">編輯</button> <button class="btn danger sm" onclick="delItem(\'workers\',\''+w.id+'\',\''+esc(w.name).replace(/'/g,"")+'\')">刪除</button>':"")+
+      '</td></tr>';
+    }).join("")+'</tbody></table></div>';
+}
+function editWorker(id){
+  var w=DB.workers.find(function(x){return x.id===id;})||{name:"",trade:"",phone:"",wage:"",notes:""};
+  openForm(id?"編輯師傅":"新增師傅",
+    fld("姓名 *",inp("name",w.name,"text","required"))+
+    '<div class="frow">'+fld("工種",inp("trade",w.trade,"text",'placeholder="水電／木作／泥作…"'))+fld("電話",inp("phone",w.phone,"tel"))+'</div>'+
+    fld("日薪（元）",inp("wage",w.wage,"number",'min="0"'))+
+    fld("備註",inp("notes",w.notes)),
+    function(o){ o.wage=Number(o.wage)||0;
+      if(id) Object.assign(w,o); else { o.id=uid(); DB.workers.push(o); }
+      save(); closeModal(); render(); toast("師傅已儲存"); });
+}
+
+/* ================= 施工照片 ================= */
+var PHOTO_CATS=["施工前","施工中","施工後","缺失","材料","其他"];
+function vPhotos(){
+  var mb=(storageBytes()/1048576).toFixed(2);
+  var list=DB.photos.filter(function(p){
+    if(me().role==="viewer"&&(me().caseIds||[]).indexOf(p.caseId)<0) return false;
+    return UI.photoCat==="all"||p.category===UI.photoCat;
+  }).slice().sort(function(a,b){return a.date<b.date?1:-1;});
+  var h=pageHead("施工照片","上傳自動壓縮存本機瀏覽器（目前資料約 "+mb+" MB，瀏覽器上限約 5 MB）",
+    '<button class="btn ghost" onclick="photoReport()">列印照片報告</button>'+
+    (canEdit()?'<label class="btn" style="cursor:pointer">＋ 上傳照片<input type="file" accept="image/*" multiple style="display:none" onchange="uploadPhotos(this)"></label>':""));
+  if(storageBytes()>4*1048576) h+='<div class="notice">⚠ 本機儲存空間接近上限，請匯出備份後刪除舊照片，或改存雲端相簿並在此保留紀錄。</div>';
+  h+='<div class="tabs">'+[["all","全部"]].concat(PHOTO_CATS.map(function(c){return [c,c];})).map(function(t){
+    return '<button class="'+(UI.photoCat===t[0]?"on":"")+'" onclick="UI.photoCat=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join("")+'</div>';
+  if(!list.length) return h+'<div class="empty">尚無照片，點「上傳照片」新增（可多選）</div>';
+  return h+'<div class="photogrid">'+list.map(function(p){
+    return '<div class="photo"><img src="'+p.img+'" alt="'+esc(p.caption||p.category)+'"><div class="cap">'+
+    '<span class="tag amber">'+esc(p.category)+'</span> <span class="muted">'+esc(p.date)+'</span>'+
+    '<div>'+esc(caseName(p.caseId))+'</div>'+(p.caption?'<div class="muted">'+esc(p.caption)+'</div>':"")+
+    (canEdit()?'<div class="row" style="margin-top:6px"><button class="btn ghost sm" onclick="editPhoto(\''+p.id+'\')">編輯</button>'+
+    '<button class="btn danger sm" onclick="delItem(\'photos\',\''+p.id+'\',\'這張照片\')">刪除</button></div>':"")+
+    '</div></div>';
+  }).join("")+'</div>';
+}
+function uploadPhotos(input){
+  var files=Array.from(input.files||[]); if(!files.length) return;
+  var done=0;
+  files.forEach(function(file){
+    var img=new Image(), url=URL.createObjectURL(file);
+    img.onload=function(){
+      var max=1024, scale=Math.min(1,max/Math.max(img.width,img.height));
+      var cv=document.createElement("canvas");
+      cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+      cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+      DB.photos.push({id:uid(),img:cv.toDataURL("image/jpeg",0.72),category:"施工中",
+        caseId:(visibleCases()[0]||{}).id||"",caption:"",date:today()});
+      URL.revokeObjectURL(url); done++;
+      if(done===files.length){ save(); render(); toast("已上傳 "+done+" 張照片（已壓縮），可點編輯分類"); }
+    };
+    img.src=url;
+  });
+}
+function editPhoto(id){
+  var p=DB.photos.find(function(x){return x.id===id;});
+  openForm("編輯照片",
+    '<img src="'+p.img+'" style="width:100%;border-radius:12px;margin-bottom:12px" alt="">'+
+    '<div class="frow">'+fld("分類",sel("category",PHOTO_CATS,p.category))+fld("日期",inp("date",p.date,"date"))+'</div>'+
+    fld("案件",sel("caseId",caseOpts(true),p.caseId))+
+    fld("說明",inp("caption",p.caption)),
+    function(o){ Object.assign(p,o); save(); closeModal(); render(); toast("照片已更新"); });
+}
+function photoReport(){
+  var list=DB.photos.slice().sort(function(a,b){return a.date<b.date?-1:1;});
+  printHTML("施工照片報告", list.length?list.map(function(p){
+    return '<div style="page-break-inside:avoid;margin-bottom:16px"><img src="'+p.img+'" style="max-width:480px"><p>'+
+      esc(p.date)+"・"+esc(p.category)+"・"+esc(caseName(p.caseId))+(p.caption?"・"+esc(p.caption):"")+"</p></div>";
+  }).join(""):"<p>尚無照片</p>");
+}
+
+/* ================= 報價單 ================= */
+function quoteTotals(q){
+  var sub=q.items.reduce(function(s,i){return s+(Number(i.qty)||0)*(Number(i.price)||0);},0);
+  var disc=sub*(Number(q.discount)||0)/100;
+  var tax=q.tax?Math.round((sub-disc)*0.05):0;
+  return {sub:sub,disc:disc,tax:tax,total:sub-disc+tax};
+}
+function vQuotes(){
+  var h=pageHead("報價單","服務庫範例可編輯刪除・折扣與稅額自動計算",
+    '<button class="btn" onclick="editQuote()">＋ 新增報價單</button>');
+  h+='<div class="card"><h2>裝修服務庫（範例價格，請依行情調整）</h2>'+
+    '<div class="row" style="margin-bottom:10px"><button class="btn ghost sm" onclick="editService()">＋ 新增服務</button></div>'+
+    '<table class="resp"><thead><tr><th>服務</th><th>單位</th><th class="num">單價</th><th></th></tr></thead><tbody>'+
+    DB.services.map(function(s){return '<tr><td data-l="服務">'+esc(s.name)+'</td><td data-l="單位">'+esc(s.unit)+'</td><td data-l="單價" class="num">'+money(s.price)+'</td>'+
+      '<td><button class="btn ghost sm" onclick="editService(\''+s.id+'\')">編輯</button> <button class="btn danger sm" onclick="delItem(\'services\',\''+s.id+'\',\''+esc(s.name).replace(/'/g,"")+'\')">刪除</button></td></tr>';}).join("")+
+    '</tbody></table></div>';
+  if(!DB.quotes.length) return h+'<div class="empty">尚無報價單</div>';
+  return h+DB.quotes.slice().reverse().map(function(q){
+    var t=quoteTotals(q);
+    return '<div class="item"><div class="row between"><span class="title">'+esc(q.title)+'</span>'+statusTag(q.status)+'</div>'+
+    '<div class="small muted">'+esc(q.date)+'・'+esc(q.client||caseName(q.caseId))+'・'+q.items.length+' 項</div>'+
+    '<div style="margin:6px 0">小計 '+money(t.sub)+(t.disc?"・折扣 −"+money(t.disc):"")+(t.tax?"・稅額 "+money(t.tax):"")+'・<b>總計 '+money(t.total)+'</b></div>'+
+    '<div class="row"><button class="btn ghost sm" onclick="editQuote(\''+q.id+'\')">編輯</button>'+
+    '<button class="btn ghost sm" onclick="printQuote(\''+q.id+'\')">列印報價單</button>'+
+    '<button class="btn danger sm" onclick="delItem(\'quotes\',\''+q.id+'\',\''+esc(q.title).replace(/'/g,"")+'\')">刪除</button></div></div>';
+  }).join("");
+}
+function editService(id){
+  var s=DB.services.find(function(x){return x.id===id;})||{name:"",unit:"式",price:""};
+  openForm(id?"編輯服務":"新增服務",
+    fld("服務名稱 *",inp("name",s.name,"text","required"))+
+    '<div class="frow">'+fld("單位",inp("unit",s.unit))+fld("單價（元）",inp("price",s.price,"number",'min="0"'))+'</div>',
+    function(o){ o.price=Number(o.price)||0;
+      if(id) Object.assign(s,o); else { o.id=uid(); DB.services.push(o); }
+      save(); closeModal(); render(); });
+}
+function editQuote(id){
+  var q=DB.quotes.find(function(x){return x.id===id;});
+  UI.quoteDraft = q?JSON.parse(JSON.stringify(q)):{id:"",title:"",client:"",caseId:"",date:today(),status:"草稿",discount:0,tax:true,items:[],notes:""};
+  renderQuoteForm();
+}
+function renderQuoteForm(){
+  var q=UI.quoteDraft, t=quoteTotals(q);
+  var body =
+    fld("報價標題 *",'<input type="text" id="qTitle" value="'+esc(q.title)+'" placeholder="例如：○○宅裝修報價">')+
+    '<div class="frow">'+fld("客戶",'<input type="text" id="qClient" value="'+esc(q.client)+'">')+
+    fld("日期",'<input type="date" id="qDate" value="'+esc(q.date)+'">')+'</div>'+
+    '<div class="frow">'+fld("關聯案件",'<select id="qCase">'+caseOpts(true).map(function(o){return '<option value="'+esc(o[0])+'"'+(o[0]===q.caseId?" selected":"")+'>'+esc(o[1])+'</option>';}).join("")+'</select>')+
+    fld("狀態",'<select id="qStatus">'+["草稿","已送出","已核准","已結案"].map(function(s){return '<option'+(s===q.status?" selected":"")+'>'+s+'</option>';}).join("")+'</select>')+'</div>'+
+    '<h3>報價項目</h3>'+
+    '<div class="row" style="margin-bottom:10px"><select id="qSvc" style="flex:1;min-width:160px">'+
+      DB.services.map(function(s){return '<option value="'+s.id+'">'+esc(s.name)+"（"+esc(s.unit)+"／"+money(s.price)+"）</option>";}).join("")+
+    '</select><button type="button" class="btn ghost" onclick="quoteAddItem()">＋ 加入</button>'+
+    '<button type="button" class="btn ghost" onclick="quoteAddCustom()">＋ 自訂項目</button></div>'+
+    (q.items.length?'<table><thead><tr><th>項目</th><th>數量</th><th>單位</th><th>單價</th><th class="num">小計</th><th></th></tr></thead><tbody>'+
+      q.items.map(function(i,idx){return '<tr><td>'+esc(i.name)+'</td>'+
+        '<td><input type="number" min="0" step="any" value="'+i.qty+'" style="width:76px" onchange="quoteSetQty('+idx+',this.value)"></td>'+
+        '<td>'+esc(i.unit)+'</td><td><input type="number" min="0" value="'+i.price+'" style="width:96px" onchange="quoteSetPrice('+idx+',this.value)"></td>'+
+        '<td class="num">'+money(i.qty*i.price)+'</td>'+
+        '<td><button type="button" class="btn danger sm" onclick="quoteDelItem('+idx+')">✕</button></td></tr>';}).join("")+
+      '</tbody></table>':'<div class="empty">尚未加入項目</div>')+
+    '<div class="frow" style="margin-top:12px">'+fld("折扣 %",'<input type="number" id="qDisc" min="0" max="100" value="'+(q.discount||0)+'" onchange="quoteSync();renderQuoteForm()">')+
+    '<label class="checkline"><input type="checkbox" id="qTax" '+(q.tax?"checked":"")+' onchange="quoteSync();renderQuoteForm()"><span>加計 5% 營業稅</span></label></div>'+
+    '<div class="card" style="background:var(--panel2)"><div class="row between"><span>小計</span><b>'+money(t.sub)+'</b></div>'+
+    (t.disc?'<div class="row between"><span>折扣</span><span>−'+money(t.disc)+'</span></div>':"")+
+    (t.tax?'<div class="row between"><span>稅額 5%</span><span>'+money(t.tax)+'</span></div>':"")+
+    '<div class="row between" style="font-size:17px"><span>總計</span><b>'+money(t.total)+'</b></div></div>'+
+    fld("備註",'<textarea id="qNotes">'+esc(q.notes||"")+'</textarea>')+
+    '<div class="row"><button class="btn" onclick="quoteSave()">儲存報價單</button><button class="btn ghost" onclick="closeModal()">取消</button></div>';
+  openModal(q.id?"編輯報價單":"新增報價單", body);
+}
+function quoteSync(){
+  var q=UI.quoteDraft; if(!q) return;
+  var g=function(id){var e=document.getElementById(id);return e?e.value:"";};
+  q.title=g("qTitle"); q.client=g("qClient"); q.date=g("qDate"); q.caseId=g("qCase"); q.status=g("qStatus");
+  q.discount=Number(g("qDisc"))||0; var tx=document.getElementById("qTax"); q.tax=tx?tx.checked:false; q.notes=g("qNotes");
+}
+function quoteAddItem(){
+  quoteSync(); var id=document.getElementById("qSvc").value;
+  var s=DB.services.find(function(x){return x.id===id;});
+  if(s) UI.quoteDraft.items.push({name:s.name,unit:s.unit,price:s.price,qty:1});
+  renderQuoteForm();
+}
+function quoteAddCustom(){ quoteSync(); UI.quoteDraft.items.push({name:"自訂項目",unit:"式",price:0,qty:1}); renderQuoteForm(); }
+function quoteSetQty(i,v){ quoteSync(); UI.quoteDraft.items[i].qty=Number(v)||0; renderQuoteForm(); }
+function quoteSetPrice(i,v){ quoteSync(); UI.quoteDraft.items[i].price=Number(v)||0; renderQuoteForm(); }
+function quoteDelItem(i){ quoteSync(); UI.quoteDraft.items.splice(i,1); renderQuoteForm(); }
+function quoteSave(){
+  quoteSync(); var q=UI.quoteDraft;
+  if(!q.title.trim()){ toast("請填報價標題"); return; }
+  if(q.id){ var old=DB.quotes.find(function(x){return x.id===q.id;}); Object.assign(old,q); }
+  else { q.id=uid(); DB.quotes.push(q); }
+  UI.quoteDraft=null; save(); closeModal(); render(); toast("報價單已儲存");
+}
+function printQuote(id){
+  var q=DB.quotes.find(function(x){return x.id===id;}), t=quoteTotals(q);
+  printHTML("報價單："+q.title,
+    "<p>客戶："+esc(q.client||caseName(q.caseId))+"｜日期："+esc(q.date)+"</p>"+
+    "<table><tr><th>項目</th><th>數量</th><th>單位</th><th>單價</th><th>小計</th></tr>"+
+    q.items.map(function(i){return "<tr><td>"+esc(i.name)+"</td><td>"+i.qty+"</td><td>"+esc(i.unit)+"</td><td>"+money(i.price)+"</td><td>"+money(i.qty*i.price)+"</td></tr>";}).join("")+
+    "<tr><td colspan='4'>小計</td><td>"+money(t.sub)+"</td></tr>"+
+    (t.disc?"<tr><td colspan='4'>折扣</td><td>−"+money(t.disc)+"</td></tr>":"")+
+    (t.tax?"<tr><td colspan='4'>稅額 5%</td><td>"+money(t.tax)+"</td></tr>":"")+
+    "<tr><td colspan='4'><b>總計</b></td><td><b>"+money(t.total)+"</b></td></tr></table>"+
+    (q.notes?"<p>備註："+esc(q.notes)+"</p>":""));
+}
+
+/* ================= 材料收支 ================= */
+function vFinance(){
+  var inc=DB.finance.filter(function(f){return f.type==="收入";}).reduce(function(s,f){return s+(Number(f.amount)||0);},0);
+  var exp=DB.finance.filter(function(f){return f.type==="支出";}).reduce(function(s,f){return s+(Number(f.amount)||0);},0);
+  var h=pageHead("材料收支","收入／材料／工資與毛利統計",
+    '<button class="btn" onclick="editFinance()">＋ 新增收支</button>');
+  h+='<div class="grid g3" style="margin-bottom:14px">'+
+    '<div class="kpi"><div class="n">'+money(inc)+'</div><div class="t">總收入</div></div>'+
+    '<div class="kpi"><div class="n">'+money(exp)+'</div><div class="t">總支出</div></div>'+
+    '<div class="kpi"><div class="n">'+money(inc-exp)+'</div><div class="t">毛利'+(inc?"（"+Math.round((inc-exp)/inc*100)+"%）":"")+'</div></div></div>';
+  var byCase={};
+  DB.finance.forEach(function(f){ var k=f.caseId||""; if(!byCase[k]) byCase[k]={inc:0,exp:0};
+    if(f.type==="收入") byCase[k].inc+=Number(f.amount)||0; else byCase[k].exp+=Number(f.amount)||0; });
+  var keys=Object.keys(byCase);
+  if(keys.length) h+='<div class="card"><h2>各案件毛利</h2><table class="resp"><thead><tr><th>案件</th><th class="num">收入</th><th class="num">支出</th><th class="num">毛利</th></tr></thead><tbody>'+
+    keys.map(function(k){var v=byCase[k];return '<tr><td data-l="案件">'+esc(caseName(k))+'</td><td data-l="收入" class="num">'+money(v.inc)+'</td><td data-l="支出" class="num">'+money(v.exp)+'</td><td data-l="毛利" class="num"><b>'+money(v.inc-v.exp)+'</b></td></tr>';}).join("")+
+    '</tbody></table></div>';
+  if(!DB.finance.length) return h+'<div class="empty">尚無收支紀錄</div>';
+  return h+'<div class="card"><table class="resp"><thead><tr><th>日期</th><th>類別</th><th>項目</th><th>案件</th><th class="num">金額</th><th></th></tr></thead><tbody>'+
+    DB.finance.slice().sort(function(a,b){return a.date<b.date?1:-1;}).map(function(f){
+      return '<tr><td data-l="日期">'+esc(f.date)+'</td><td data-l="類別"><span class="tag '+(f.type==="收入"?"green":"red")+'">'+esc(f.type)+'</span> '+esc(f.category)+'</td>'+
+      '<td data-l="項目">'+esc(f.title)+(f.notes?'<div class="tiny muted">'+esc(f.notes)+'</div>':"")+'</td>'+
+      '<td data-l="案件">'+esc(caseName(f.caseId))+'</td>'+
+      '<td data-l="金額" class="num" style="color:'+(f.type==="收入"?"var(--ok)":"var(--danger)")+'">'+(f.type==="收入"?"+":"−")+money(f.amount)+'</td>'+
+      '<td><button class="btn ghost sm" onclick="editFinance(\''+f.id+'\')">編輯</button> <button class="btn danger sm" onclick="delItem(\'finance\',\''+f.id+'\',\''+esc(f.title).replace(/'/g,"")+'\')">刪除</button></td></tr>';
+    }).join("")+'</tbody></table></div>';
+}
+function editFinance(id){
+  var f=DB.finance.find(function(x){return x.id===id;})||{type:"支出",category:"材料",title:"",amount:"",caseId:"",date:today(),notes:""};
+  openForm(id?"編輯收支":"新增收支",
+    '<div class="frow">'+fld("類型",sel("type",["收入","支出"],f.type))+
+    fld("類別",sel("category",["工程款","材料","工資","機具","運輸","其他"],f.category))+'</div>'+
+    fld("項目 *",inp("title",f.title,"text","required"))+
+    '<div class="frow">'+fld("金額（元）",inp("amount",f.amount,"number",'min="0" required'))+fld("日期",inp("date",f.date,"date"))+'</div>'+
+    fld("案件",sel("caseId",caseOpts(true),f.caseId))+
+    fld("備註",inp("notes",f.notes)),
+    function(o){ o.amount=Number(o.amount)||0;
+      if(id) Object.assign(f,o); else { o.id=uid(); DB.finance.push(o); }
+      save(); closeModal(); render(); toast("收支已儲存"); });
+}
+
+/* ================= 施工計算 ================= */
+function calcField(key,label,def,unit){
+  var v=UI.calc[key]!==undefined?UI.calc[key]:def;
+  return fld(label+(unit?"（"+unit+"）":""),'<input type="number" step="any" min="0" value="'+v+'" oninput="UI.calc[\''+key+'\']=this.value;renderCalcOut()">');
+}
+function cv(key,def){ var v=Number(UI.calc[key]); return isNaN(v)||UI.calc[key]===undefined||UI.calc[key]===""?def:v; }
+function vCalc(){
+  var h=pageHead("施工計算","6 種常用估算，輸入即時計算（結果僅供估料參考）");
+  h+='<div class="grid g2">'+
+  '<div class="card"><h2>磁磚數量</h2><div class="frow">'+calcField("tArea","鋪貼面積",10,"㎡")+calcField("tSize","磁磚邊長",60,"cm")+'</div>'+
+    calcField("tWaste","損耗率",10,"%")+'<div id="outTile" class="small"></div></div>'+
+  '<div class="card"><h2>油漆用量</h2><div class="frow">'+calcField("pArea","粉刷面積",50,"㎡")+calcField("pCoat","塗布道數",2,"道")+'</div>'+
+    calcField("pCover","每公升覆蓋",10,"㎡/L")+'<div id="outPaint" class="small"></div></div>'+
+  '<div class="card"><h2>木地板</h2><div class="frow">'+calcField("fLen","長",5,"m")+calcField("fWid","寬",4,"m")+'</div>'+
+    calcField("fWaste","損耗率",8,"%")+'<div id="outFloor" class="small"></div></div>'+
+  '<div class="card"><h2>混凝土體積</h2><div class="frow">'+calcField("cLen","長",10,"m")+calcField("cWid","寬",5,"m")+'</div>'+
+    calcField("cThk","厚度",15,"cm")+'<div id="outConc" class="small"></div></div>'+
+  '<div class="card"><h2>鋼筋重量</h2>'+fld("鋼筋規格",'<select onchange="UI.calc.rebar=this.value;renderCalcOut()">'+
+    REBAR.map(function(r){return '<option value="'+r[0]+'"'+((UI.calc.rebar||"D13")===r[0]?" selected":"")+'>'+r[0]+"（"+r[2]+" kg/m）</option>";}).join("")+'</select>')+
+    '<div class="frow">'+calcField("rLen","每支長度",9,"m")+calcField("rQty","支數",100,"支")+'</div><div id="outRebar" class="small"></div></div>'+
+  '<div class="card"><h2>磚牆數量</h2><div class="frow">'+calcField("bLen","牆長",5,"m")+calcField("bHei","牆高",3,"m")+'</div>'+
+    fld("牆厚",'<select onchange="UI.calc.bThk=this.value;renderCalcOut()"><option value="0.5"'+(UI.calc.bThk==="0.5"?" selected":"")+'>半B牆（約 60 塊/㎡）</option><option value="1"'+(UI.calc.bThk==="1"?" selected":"")+'>1B牆（約 120 塊/㎡）</option></select>')+
+    '<div id="outBrick" class="small"></div></div>'+
+  '</div><script>renderCalcOut()<\/script>';
+  return h;
+}
+function renderCalcOut(){
+  var set=function(id,html){var e=document.getElementById(id);if(e)e.innerHTML=html;};
+  var tileArea=Math.pow(cv("tSize",60)/100,2);
+  set("outTile","需要磁磚約 <b>"+Math.ceil(cv("tArea",10)/tileArea*(1+cv("tWaste",10)/100))+" 片</b>（含損耗）");
+  set("outPaint","需要油漆約 <b>"+num(cv("pArea",50)*cv("pCoat",2)/cv("pCover",10))+" 公升</b>（約 "+num(cv("pArea",50)*cv("pCoat",2)/cv("pCover",10)/3.785)+" 加侖）");
+  var fa=cv("fLen",5)*cv("fWid",4);
+  set("outFloor","面積 <b>"+num(fa)+" ㎡</b>（"+num(fa/3.3058)+" 坪），含損耗需備料 <b>"+num(fa*(1+cv("fWaste",8)/100))+" ㎡</b>");
+  set("outConc","混凝土體積 <b>"+num(cv("cLen",10)*cv("cWid",5)*cv("cThk",15)/100)+" m³</b>（建議加 3–5% 損耗訂料）");
+  var rb=REBAR.find(function(r){return r[0]===(UI.calc.rebar||"D13");})||REBAR[1];
+  set("outRebar","總重約 <b>"+num(rb[2]*cv("rLen",9)*cv("rQty",100))+" kg</b>（"+num(rb[2]*cv("rLen",9)*cv("rQty",100)/1000)+" 噸）");
+  var per=UI.calc.bThk==="1"?120:60;
+  set("outBrick","牆面積 "+num(cv("bLen",5)*cv("bHei",3))+" ㎡，紅磚約 <b>"+Math.ceil(cv("bLen",5)*cv("bHei",3)*per*1.05)+" 塊</b>（含 5% 損耗，未扣門窗）");
+}
+
+/* ================= 品管中心 ================= */
+function vQC(){
+  var tabs=[["daily","每日紀錄"],["check","自主檢查"],["defect","缺失追蹤"],["plan","平面圖標記"],["rebar","鋼筋快查"],["progress","施工進度表"]];
+  var h=pageHead("品管中心","每日紀錄・自主檢查・缺失・圖面標記・進度");
+  h+='<div class="tabs">'+tabs.map(function(t){
+    return '<button class="'+(UI.qcTab===t[0]?"on":"")+'" onclick="UI.qcTab=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join("")+'</div>';
+  if(UI.qcTab==="daily") return h+qcDaily();
+  if(UI.qcTab==="check") return h+qcCheck();
+  if(UI.qcTab==="defect") return h+qcDefect();
+  if(UI.qcTab==="plan") return h+qcPlan();
+  if(UI.qcTab==="rebar") return h+qcRebar();
+  return h+qcProgress();
+}
+function qcDaily(){
+  var list=DB.daily.slice().sort(function(a,b){return a.date<b.date?1:-1;});
+  var h='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editDaily()">＋ 新增每日紀錄</button>':"")+
+    '<button class="btn ghost" onclick="dailyReport()">列印紀錄</button></div>';
+  if(!list.length) return h+'<div class="empty">尚無每日紀錄</div>';
+  return h+list.map(function(d){
+    return '<div class="item"><div class="row between"><span class="title">'+esc(d.date)+'・'+esc(caseName(d.caseId))+'</span>'+
+    '<span class="tag gray">'+esc(d.weather)+'</span></div>'+
+    '<div class="small">出工人數：'+esc(d.workers||"—")+' 人'+(d.machines?"・機具："+esc(d.machines):"")+'</div>'+
+    (d.work?'<div class="small">施工項目：'+esc(d.work)+'</div>':"")+
+    (d.materials?'<div class="small">進場材料：'+esc(d.materials)+'</div>':"")+
+    (d.issues?'<div class="small" style="color:var(--danger)">異常／待辦：'+esc(d.issues)+'</div>':"")+
+    (canEdit()?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="editDaily(\''+d.id+'\')">編輯</button>'+
+    '<button class="btn danger sm" onclick="delItem(\'daily\',\''+d.id+'\',\'每日紀錄\')">刪除</button></div>':"")+'</div>';
+  }).join("");
+}
+function editDaily(id){
+  var d=DB.daily.find(function(x){return x.id===id;})||{date:today(),caseId:"",weather:"晴",workers:"",machines:"",work:"",materials:"",issues:""};
+  openForm(id?"編輯每日紀錄":"新增每日紀錄",
+    '<div class="frow">'+fld("日期",inp("date",d.date,"date"))+fld("天氣",sel("weather",["晴","陰","雨","颱風停工"],d.weather))+'</div>'+
+    fld("案件",sel("caseId",caseOpts(true),d.caseId))+
+    '<div class="frow">'+fld("出工人數",inp("workers",d.workers,"number",'min="0"'))+fld("機具",inp("machines",d.machines))+'</div>'+
+    fld("施工項目",'<textarea name="work">'+esc(d.work)+'</textarea>')+
+    fld("進場材料",inp("materials",d.materials))+
+    fld("異常／待辦事項",'<textarea name="issues">'+esc(d.issues)+'</textarea>'),
+    function(o){ if(id) Object.assign(d,o); else { o.id=uid(); DB.daily.push(o); }
+      save(); closeModal(); render(); toast("每日紀錄已儲存"); });
+}
+function dailyReport(){
+  printHTML("施工日誌彙總", DB.daily.slice().sort(function(a,b){return a.date<b.date?-1:1;}).map(function(d){
+    return "<p><b>"+esc(d.date)+"</b> "+esc(caseName(d.caseId))+"（"+esc(d.weather)+"，出工 "+esc(d.workers||"—")+" 人）<br>"+
+    esc(d.work||"")+(d.materials?"<br>材料："+esc(d.materials):"")+(d.issues?"<br>異常："+esc(d.issues):"")+"</p>";
+  }).join("")||"<p>尚無紀錄</p>");
+}
+function qcCheck(){
+  var h='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editCheck()">＋ 新增自主檢查</button>':"")+'</div>'+
+    '<p class="small muted">六類範本：'+Object.keys(QC_TEMPLATES).join("、")+'。不合格項目可一鍵轉為缺失追蹤。</p>';
+  if(!DB.checks.length) return h+'<div class="empty">尚無自主檢查紀錄</div>';
+  return h+DB.checks.slice().reverse().map(function(c){
+    var fails=c.items.filter(function(i){return i.result==="不合格";});
+    return '<div class="item"><div class="row between"><span class="title">'+esc(c.type)+'自主檢查</span>'+
+    (fails.length?'<span class="tag red">不合格 '+fails.length+' 項</span>':'<span class="tag green">全數合格</span>')+'</div>'+
+    '<div class="small muted">'+esc(c.date)+'・'+esc(caseName(c.caseId))+'・檢查人：'+esc(c.inspector||"—")+'</div>'+
+    '<div style="margin-top:8px">'+c.items.map(function(i){
+      return '<div class="small">'+(i.result==="合格"?"✓":i.result==="不合格"?"✗":"—")+' '+esc(i.name)+
+      ' <span class="tag '+(i.result==="合格"?"green":i.result==="不合格"?"red":"gray")+'">'+esc(i.result)+'</span></div>';
+    }).join("")+'</div>'+
+    '<div class="row" style="margin-top:8px">'+
+    (canEdit()&&fails.length?'<button class="btn danger sm" onclick="checkToDefect(\''+c.id+'\')">不合格轉缺失</button>':"")+
+    (canEdit()?'<button class="btn ghost sm" onclick="editCheck(\''+c.id+'\')">編輯</button>'+
+    '<button class="btn danger sm" onclick="delItem(\'checks\',\''+c.id+'\',\'自主檢查\')">刪除</button>':"")+'</div></div>';
+  }).join("");
+}
+function editCheck(id){
+  var c=DB.checks.find(function(x){return x.id===id;});
+  var type=c?c.type:"混凝土工程";
+  var items=c?c.items:QC_TEMPLATES[type].map(function(n){return {name:n,result:"合格"};});
+  openForm(id?"編輯自主檢查":"新增自主檢查",
+    fld("檢查類別",'<select id="ckType" onchange="checkTypeChange(this.value)">'+Object.keys(QC_TEMPLATES).map(function(t){
+      return '<option'+(t===type?" selected":"")+'>'+t+'</option>';}).join("")+'</select>')+
+    '<div class="frow">'+fld("日期",inp("date",c?c.date:today(),"date"))+fld("檢查人",inp("inspector",c?c.inspector:""))+'</div>'+
+    fld("案件",sel("caseId",caseOpts(true),c?c.caseId:""))+
+    '<div id="ckItems">'+items.map(function(i,idx){
+      return '<div class="row between" style="border-bottom:1px solid var(--line);padding:7px 0"><span class="small">'+esc(i.name)+'</span>'+
+      '<select name="res_'+idx+'" style="width:118px">'+["合格","不合格","不適用"].map(function(r){
+        return '<option'+(r===i.result?" selected":"")+'>'+r+'</option>';}).join("")+'</select></div>';
+    }).join("")+'</div>',
+    function(o){
+      var t=document.getElementById("ckType").value;
+      var names=(c&&c.type===t)?c.items.map(function(i){return i.name;}):QC_TEMPLATES[t];
+      var rec={type:t,date:o.date,inspector:o.inspector,caseId:o.caseId,
+        items:names.map(function(n,idx){return {name:n,result:o["res_"+idx]||"合格"};})};
+      if(id) Object.assign(c,rec); else { rec.id=uid(); DB.checks.push(rec); }
+      save(); closeModal(); render(); toast("自主檢查已儲存");
+    });
+  window.__ckEditId=id||"";
+}
+function checkTypeChange(t){
+  var id=window.__ckEditId;
+  var c=DB.checks.find(function(x){return x.id===id;});
+  if(c) c.type=t;
+  var box=document.getElementById("ckItems");
+  box.innerHTML=QC_TEMPLATES[t].map(function(n,idx){
+    return '<div class="row between" style="border-bottom:1px solid var(--line);padding:7px 0"><span class="small">'+esc(n)+'</span>'+
+    '<select name="res_'+idx+'" style="width:118px"><option>合格</option><option>不合格</option><option>不適用</option></select></div>';
+  }).join("");
+}
+function checkToDefect(id){
+  var c=DB.checks.find(function(x){return x.id===id;});
+  var fails=c.items.filter(function(i){return i.result==="不合格";});
+  fails.forEach(function(i){
+    DB.defects.push({id:uid(),title:c.type+"："+i.name,caseId:c.caseId,severity:"一般",
+      due:"",status:"待改善",assignee:"",desc:"自主檢查不合格（"+c.date+"）",fromCheck:id});
+  });
+  save(); UI.qcTab="defect"; render(); toast("已轉入 "+fails.length+" 項缺失追蹤");
+}
+function qcDefect(){
+  var list=openDefects();
+  var closed=DB.defects.filter(function(d){return d.status==="已結案";});
+  var h='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editDefect()">＋ 新增缺失</button>':"")+
+    '<span class="small muted">未結案 '+list.length+' 件，逾期自動置頂</span></div>';
+  if(!list.length&&!closed.length) return h+'<div class="empty">尚無缺失紀錄</div>';
+  var item=function(d){
+    var od=d.status!=="已結案"&&d.due&&d.due<today();
+    return '<div class="item'+(od?" overdue":"")+'"><div class="row between"><span class="title">'+esc(d.title)+'</span>'+
+    (od?statusTag("逾期"):statusTag(d.status))+'</div>'+
+    '<div class="small muted">'+esc(caseName(d.caseId))+'・嚴重度：'+esc(d.severity)+'・期限：'+esc(d.due||"未定")+
+    (d.assignee?'・負責：'+esc(workerName(d.assignee)):"")+'</div>'+
+    (d.desc?'<div class="small">'+esc(d.desc)+'</div>':"")+
+    '<div class="row" style="margin-top:8px">'+
+    (canEdit()&&d.status!=="已結案"?'<button class="btn teal sm" onclick="closeDefect(\''+d.id+'\')">改善完成結案</button>':"")+
+    (canEdit()?'<button class="btn ghost sm" onclick="editDefect(\''+d.id+'\')">編輯</button>'+
+    '<button class="btn danger sm" onclick="delItem(\'defects\',\''+d.id+'\',\''+esc(d.title).replace(/'/g,"")+'\')">刪除</button>':"")+
+    '</div></div>';
+  };
+  return h+list.map(item).join("")+(closed.length?'<h3 style="margin:16px 0 8px">已結案（'+closed.length+'）</h3>'+closed.map(item).join(""):"");
+}
+function editDefect(id){
+  var d=DB.defects.find(function(x){return x.id===id;})||{title:"",caseId:"",severity:"一般",due:"",status:"待改善",assignee:"",desc:""};
+  openForm(id?"編輯缺失":"新增缺失",
+    fld("缺失標題 *",inp("title",d.title,"text","required"))+
+    '<div class="frow">'+fld("案件",sel("caseId",caseOpts(true),d.caseId))+fld("嚴重度",sel("severity",["輕微","一般","重大"],d.severity))+'</div>'+
+    '<div class="frow">'+fld("改善期限",inp("due",d.due,"date"))+fld("狀態",sel("status",["待改善","改善中","已結案"],d.status))+'</div>'+
+    fld("負責師傅",sel("assignee",workerOpts(true),d.assignee))+
+    fld("說明",'<textarea name="desc">'+esc(d.desc)+'</textarea>'),
+    function(o){ if(id) Object.assign(d,o); else { o.id=uid(); DB.defects.push(o); }
+      save(); closeModal(); render(); toast("缺失已儲存"); });
+}
+function closeDefect(id){
+  var d=DB.defects.find(function(x){return x.id===id;});
+  if(me().role==="worker"){ toast("師傅可回報改善，結案需主任確認"); }
+  d.status="已結案"; save();
+  var open=DB.defects.filter(function(x){return x.caseId===d.caseId&&x.status!=="已結案";}).length;
+  if(d.caseId&&open===0) setFlow(d.caseId,"f34",true);
+  render(); toast("缺失已結案"+(open===0?"，流程「缺失改善追蹤」自動勾選":""));
+}
+function qcPlan(){
+  var h='<div class="row" style="margin-bottom:12px">'+
+    (canEdit()?'<label class="btn" style="cursor:pointer">＋ 上傳平面圖<input type="file" accept="image/*" style="display:none" onchange="uploadPlan(this)"></label>':"")+
+    '<span class="small muted">點圖面任意位置新增標記（缺失／拍照點）</span></div>';
+  if(!DB.plans.length) return h+'<div class="empty">尚無平面圖，上傳後可點圖標記</div>';
+  return h+DB.plans.map(function(p){
+    return '<div class="card"><div class="row between"><h2 style="margin:0">'+esc(p.name)+'</h2>'+
+    (canEdit()?'<button class="btn danger sm" onclick="delItem(\'plans\',\''+p.id+'\',\''+esc(p.name).replace(/'/g,"")+'\')">刪除圖面</button>':"")+'</div>'+
+    '<div class="small muted" style="margin-bottom:8px">'+esc(caseName(p.caseId))+'・標記 '+(p.pins||[]).length+' 處</div>'+
+    '<div class="planwrap" onclick="planClick(event,\''+p.id+'\')"><img src="'+p.img+'" alt="'+esc(p.name)+'">'+
+    (p.pins||[]).map(function(pin,i){return '<button class="pin" style="left:'+pin.x+'%;top:'+pin.y+'%" onclick="event.stopPropagation();pinInfo(\''+p.id+'\','+i+')">'+(i+1)+'</button>';}).join("")+
+    '</div>'+
+    ((p.pins||[]).length?'<div style="margin-top:10px">'+p.pins.map(function(pin,i){
+      return '<div class="small"><b>'+(i+1)+'.</b> '+esc(pin.note)+
+      (canEdit()?' <button class="btn danger sm" onclick="pinDel(\''+p.id+'\','+i+')">刪除</button>':"")+'</div>';}).join("")+'</div>':"")+
+    '</div>';
+  }).join("");
+}
+function uploadPlan(input){
+  var file=input.files[0]; if(!file) return;
+  var img=new Image(), url=URL.createObjectURL(file);
+  img.onload=function(){
+    var max=1400, scale=Math.min(1,max/Math.max(img.width,img.height));
+    var cv=document.createElement("canvas");
+    cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    DB.plans.push({id:uid(),name:file.name.replace(/\.[^.]+$/,"")||"平面圖",
+      caseId:(visibleCases()[0]||{}).id||"",img:cv.toDataURL("image/jpeg",0.8),pins:[]});
+    URL.revokeObjectURL(url); save(); render(); toast("平面圖已上傳，點圖新增標記");
+  };
+  img.src=url;
+}
+function planClick(ev, planId){
+  if(!canEdit()) return;
+  var rect=ev.currentTarget.getBoundingClientRect();
+  var x=Math.round((ev.clientX-rect.left)/rect.width*1000)/10;
+  var y=Math.round((ev.clientY-rect.top)/rect.height*1000)/10;
+  openForm("新增標記", fld("標記說明 *",inp("note","","text",'required placeholder="例如：牆面裂縫待修"')),
+    function(o){
+      var p=DB.plans.find(function(z){return z.id===planId;});
+      if(!p.pins) p.pins=[];
+      p.pins.push({x:x,y:y,note:o.note}); save(); closeModal(); render(); toast("標記已新增");
+    },"新增標記");
+}
+function pinInfo(planId,i){
+  var p=DB.plans.find(function(z){return z.id===planId;});
+  openModal("標記 "+(i+1), "<p>"+esc(p.pins[i].note)+"</p><button class='btn ghost' onclick='closeModal()'>關閉</button>");
+}
+function pinDel(planId,i){
+  var p=DB.plans.find(function(z){return z.id===planId;});
+  p.pins.splice(i,1); save(); render();
+}
+function qcRebar(){
+  var spacing=Number(UI.calc.spacing)||150, width=Number(UI.calc.slabW)||1000;
+  var h='<div class="card"><h2>鋼筋單位重快查</h2><table class="resp"><thead><tr><th>規格</th><th class="num">直徑 mm</th><th class="num">單位重 kg/m</th><th class="num">9m 支重 kg</th><th class="num">12m 支重 kg</th></tr></thead><tbody>'+
+    REBAR.map(function(r){return '<tr><td data-l="規格"><b>'+r[0]+'</b></td><td data-l="直徑" class="num">'+r[1]+'</td><td data-l="單位重" class="num">'+r[2]+'</td><td data-l="9m" class="num">'+num(r[2]*9)+'</td><td data-l="12m" class="num">'+num(r[2]*12)+'</td></tr>';}).join("")+
+    '</tbody></table></div>'+
+    '<div class="card"><h2>間距支數試算</h2><div class="frow">'+
+    fld("佈筋寬度（mm）",'<input type="number" value="'+width+'" oninput="UI.calc.slabW=this.value;render()">')+
+    fld("間距（mm）",'<input type="number" value="'+spacing+'" oninput="UI.calc.spacing=this.value;render()">')+'</div>'+
+    '<p>需要約 <b>'+(Math.floor(width/spacing)+1)+' 支</b>（含兩端各一支）</p>'+
+    '<p class="small muted">搭接長度、錨定長度請依設計圖說與規範辦理，本表僅供估算。</p></div>';
+  return h;
+}
+function qcProgress(){
+  var cases=visibleCases();
+  var h='<p class="small muted">預定進度依開工至預定完工日期線性推估，實際進度取案件填寫值；落後 10% 以上標紅。</p>';
+  if(!cases.length) return h+'<div class="empty">尚無案件</div>';
+  return h+cases.map(function(c){
+    var planned=0;
+    if(c.startDate&&c.endDate){
+      var s=new Date(c.startDate), e=new Date(c.endDate), n=new Date(today());
+      planned=e>s?Math.max(0,Math.min(100,Math.round((n-s)/(e-s)*100))):0;
+    }
+    var actual=Number(c.progress)||0, lag=planned-actual;
+    return '<div class="card"><div class="row between"><b>'+esc(c.name)+'</b>'+statusTag(c.status)+
+    (lag>=10?'<span class="tag red">落後 '+lag+'%</span>':lag<=-5?'<span class="tag green">超前 '+(-lag)+'%</span>':'<span class="tag gray">進度正常</span>')+'</div>'+
+    '<div class="small muted" style="margin-top:8px">預定 '+planned+'%</div><div class="bar"><i class="plan" style="width:'+planned+'%"></i></div>'+
+    '<div class="small muted" style="margin-top:6px">實際 '+actual+'%</div><div class="bar"><i style="width:'+actual+'%"></i></div></div>';
+  }).join("");
+}
+
+/* ================= 公共工程 ================= */
+function pwCaseSel(){
+  var cases=visibleCases();
+  if(!UI.pwCase && cases.length) UI.pwCase=cases[0].id;
+  return '<div class="card"><div class="frow" style="align-items:end">'+
+    fld("選擇案件（表單與流程綁定此案件）",'<select onchange="UI.pwCase=this.value;render()">'+
+      (cases.length?cases.map(function(c){return '<option value="'+c.id+'"'+(c.id===UI.pwCase?" selected":"")+'>'+esc(c.name)+'</option>';}).join(""):'<option value="">尚無案件</option>')+
+    '</select>')+
+    '<div class="small muted">'+(UI.pwCase?tierBadges(DB.cases.find(function(c){return c.id===UI.pwCase;})||{amount:0}):"請先新增案件")+'</div>'+
+    '</div></div>';
+}
+function vPW(){
+  var tabs=[["flow","六階段流程"],["sign","告示牌"],["staff","品管人員登錄"],["plan","品質計畫檢核"],["prog","進度管理"],["deduct","查核扣點"]];
+  var h=pageHead("公共工程流程與表單","依公共工程委員會品管要點整理・表單綁案件並自動回寫流程");
+  h+=pwCaseSel();
+  h+='<div class="tabs">'+tabs.map(function(t){
+    return '<button class="'+(UI.pwTab===t[0]?"on":"")+'" onclick="UI.pwTab=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join("")+'</div>';
+  if(!UI.pwCase) return h+'<div class="empty">請先到「案件」新增案件（填工程金額判斷級距）</div>';
+  if(UI.pwTab==="flow") return h+pwFlow();
+  if(UI.pwTab==="sign") return h+pwSign();
+  if(UI.pwTab==="staff") return h+pwStaff();
+  if(UI.pwTab==="plan") return h+pwPlan();
+  if(UI.pwTab==="prog") return h+pwProg();
+  return h+pwDeduct();
+}
+function pwFlow(){
+  var f=DB.flow[UI.pwCase]||{}, fp=flowProgress(UI.pwCase);
+  var h='<div class="card"><h2>流程進度 '+fp.done+'/'+fp.total+'（'+fp.pct+'%）</h2><div class="bar"><i style="width:'+fp.pct+'%"></i></div>'+
+    '<p class="small muted">表單核定後自動勾選：品質計畫、品管登錄、告示牌、預定進度、缺失全數結案。</p></div>';
+  return h+FLOW_STAGES.map(function(s){
+    return '<div class="card"><h2>'+esc(s.stage)+'</h2>'+s.steps.map(function(st){
+      return '<label class="checkline"><input type="checkbox" '+(f[st[0]]?"checked":"")+' '+(canEdit()?"":"disabled")+
+      ' onchange="setFlow(UI.pwCase,\''+st[0]+'\',this.checked);render()"><span><b>'+esc(st[1])+'</b><br><span class="small muted">權責：'+esc(st[2])+'</span></span></label>';
+    }).join("")+'</div>';
+  }).join("");
+}
+function pwSign(){
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
+  var saved=DB.pw.signboard.find(function(s){return s.caseId===UI.pwCase;});
+  var staff=DB.pw.qcStaff.find(function(s){return s.caseId===UI.pwCase&&s.status==="登錄中";});
+  var d=saved||{caseId:UI.pwCase,owner:c.client||"",designer:"",supervisor:c.supervisor||"",contractor:c.contractor||"",
+    director:"",qc:staff?staff.name:"",safety:"",start:c.startDate||"",finish:c.endDate||"",amount:c.amount||"",hotline:"",status:"草稿"};
+  var t=tierOf(c.amount);
+  var rows=[["工程名稱 Project",c.name||""],["主辦機關 Owner",d.owner],["設計單位 Designer",d.designer],
+    ["監造單位 Supervisor",d.supervisor],["施工廠商 Contractor",d.contractor],["工地主任 Site Director",d.director],
+    ["品管人員 QC Engineer",d.qc],["安全衛生人員 Safety Officer",d.safety],
+    ["開工日期 Start",d.start],["預定竣工 Completion",d.finish],
+    ["工程金額 Amount",money(d.amount)],["檢舉專線 Hotline",d.hotline]];
+  var h='<div class="notice blue">告示牌規格依金額級距：<b>'+t.sign+'</b>（巨額 500×320／查核金額以上 300×170／未達查核 120×75 cm）。欄位已自動帶入案件與品管人員資料。</div>';
+  h+='<div class="card"><h2>告示牌資料</h2><form id="signForm">'+
+    '<div class="frow">'+fld("主辦機關",inp("owner",d.owner))+fld("設計單位",inp("designer",d.designer))+'</div>'+
+    '<div class="frow">'+fld("監造單位",inp("supervisor",d.supervisor))+fld("施工廠商",inp("contractor",d.contractor))+'</div>'+
+    '<div class="frow">'+fld("工地主任",inp("director",d.director))+fld("品管人員",inp("qc",d.qc))+'</div>'+
+    '<div class="frow">'+fld("安全衛生人員",inp("safety",d.safety))+fld("檢舉專線",inp("hotline",d.hotline))+'</div>'+
+    '<div class="frow">'+fld("開工日期",inp("start",d.start,"date"))+fld("預定竣工",inp("finish",d.finish,"date"))+'</div>'+
+    '<div class="frow">'+fld("工程金額",inp("amount",d.amount,"number",'min="0"'))+
+    fld("狀態",sel("status",["草稿","報審中","設置完成"],d.status))+'</div>'+
+    (canEdit()?'<button class="btn" type="submit">儲存告示牌</button> ':"")+
+    '<button class="btn ghost" type="button" onclick="printSign()">列印告示牌</button></form></div>';
+  h+='<div class="signboard" id="signPreview"><h2>工程告示牌</h2><div class="en">PROJECT SIGNBOARD・'+t.sign+'</div>'+
+    '<table>'+rows.map(function(r){return '<tr><th>'+esc(r[0])+'</th><td>'+esc(r[1]||"—")+'</td></tr>';}).join("")+'</table></div>';
+  setTimeout(function(){
+    var form=document.getElementById("signForm");
+    if(form) form.addEventListener("submit",function(ev){
+      ev.preventDefault(); var fd=new FormData(form),o={caseId:UI.pwCase};
+      fd.forEach(function(v,k){o[k]=v;}); o.amount=Number(o.amount)||0;
+      var ex=DB.pw.signboard.find(function(s){return s.caseId===UI.pwCase;});
+      if(ex) Object.assign(ex,o); else { o.id=uid(); DB.pw.signboard.push(o); }
+      if(o.status==="設置完成") setFlow(UI.pwCase,"f24",true);
+      save(); render(); toast("告示牌已儲存"+(o.status==="設置完成"?"，流程自動勾選":""));
+    });
+  },0);
+  return h;
+}
+function printSign(){
+  var el=document.getElementById("signPreview");
+  printHTML("工程告示牌", el?el.outerHTML:"");
+}
+function pwStaff(){
+  var list=DB.pw.qcStaff.filter(function(s){return s.caseId===UI.pwCase;});
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{amount:0};
+  var t=tierOf(c.amount);
+  var h='<div class="notice blue">本案級距：'+esc(t.label)+'。'+(t.qc?("應置品管人員"+(t.full?"（專職）":"")):"未達 2,000 萬，原則免置品管人員")+'。登錄後自動勾選流程並帶入告示牌。</div>';
+  h+='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editQcStaff()">＋ 新增品管人員登錄</button>':"")+'</div>';
+  if(!list.length) return h+'<div class="empty">本案尚無品管人員登錄</div>';
+  return h+list.map(function(s){
+    return '<div class="item"><div class="row between"><span class="title">'+esc(s.name)+'</span>'+statusTag(s.status)+'</div>'+
+    '<div class="small muted">證照：'+esc(s.cert||"—")+'・'+(s.fulltime==="專職"?"專職":"兼職")+'・登錄日：'+esc(s.date||"—")+'</div>'+
+    (s.notes?'<div class="small">'+esc(s.notes)+'</div>':"")+
+    (canEdit()?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="editQcStaff(\''+s.id+'\')">編輯／異動</button>'+
+    '<button class="btn danger sm" onclick="delPw(\'qcStaff\',\''+s.id+'\')">刪除</button></div>':"")+'</div>';
+  }).join("");
+}
+function editQcStaff(id){
+  var s=DB.pw.qcStaff.find(function(x){return x.id===id;})||{name:"",cert:"",fulltime:"專職",date:today(),status:"登錄中",notes:""};
+  openForm(id?"品管人員異動":"品管人員登錄",
+    fld("姓名 *",inp("name",s.name,"text","required"))+
+    '<div class="frow">'+fld("證照／資格",inp("cert",s.cert,"text",'placeholder="品管工程師證照字號"'))+
+    fld("專職／兼職",sel("fulltime",["專職","兼職"],s.fulltime))+'</div>'+
+    '<div class="frow">'+fld("登錄日期",inp("date",s.date,"date"))+
+    fld("狀態",sel("status",["登錄中","異動中","已解除"],s.status))+'</div>'+
+    fld("備註",inp("notes",s.notes)),
+    function(o){ o.caseId=UI.pwCase;
+      if(id) Object.assign(s,o); else { o.id=uid(); DB.pw.qcStaff.push(o); }
+      if(o.status==="登錄中") setFlow(UI.pwCase,"f22",true);
+      if(o.status==="已解除") setFlow(UI.pwCase,"f63",true);
+      save(); closeModal(); render(); toast("品管人員登錄已儲存"); });
+}
+function delPw(coll,id){
+  askSure("確定刪除這筆表單紀錄？",function(){
+    DB.pw[coll]=DB.pw[coll].filter(function(x){return x.id!==id;}); save(); render(); toast("已刪除");
+  });
+}
+var QC_PLAN_CHAPTERS=[
+ ["一、計畫範圍",0],["二、管理責任",0],["三、施工要領",0],["四、品質管理標準",0],
+ ["五、材料及施工檢驗程序",0],["六、設備功能運轉檢測程序及標準",1500000],
+ ["七、自主檢查表",0],["八、不合格品之管制",0],["九、矯正與預防措施",0],
+ ["十、內部品質稽核",20000000],["十一、文件紀錄管理系統",0],["十二、統計分析",50000000]
+];
+function pwPlan(){
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{amount:0};
+  var saved=DB.pw.qcPlan.find(function(s){return s.caseId===UI.pwCase;});
+  var checked=saved?saved.chapters:{};
+  var t=tierOf(c.amount);
+  var h='<div class="notice blue">本案級距：'+esc(t.label)+'。'+(t.plan?"應訂定品質計畫，章節依金額級距列示（灰色為本級距非必要）。":"未達 150 萬，原則免訂品質計畫，仍可自願檢核。")+'</div>';
+  h+='<div class="card"><h2>品質計畫章節檢核</h2><form id="planForm">'+
+    QC_PLAN_CHAPTERS.map(function(ch,i){
+      var required=(Number(c.amount)||0)>=ch[1];
+      return '<label class="checkline" style="'+(required?"":"opacity:.55")+'"><input type="checkbox" name="ch_'+i+'" '+(checked[i]?"checked":"")+'>'+
+      '<span><b>'+esc(ch[0])+'</b>'+(required?' <span class="tag blue">應含</span>':' <span class="tag gray">本級距非必要</span>')+'</span></label>';
+    }).join("")+
+    '<div class="frow" style="margin-top:10px">'+fld("審查狀態",sel("status",["草稿","待審","核定","退回"],saved?saved.status:"草稿"))+
+    fld("核定日期",inp("date",saved?saved.date:"","date"))+'</div>'+
+    (canEdit()?'<button class="btn" type="submit">儲存檢核</button>':"")+'</form></div>';
+  setTimeout(function(){
+    var form=document.getElementById("planForm");
+    if(form) form.addEventListener("submit",function(ev){
+      ev.preventDefault(); var fd=new FormData(form), chapters={};
+      QC_PLAN_CHAPTERS.forEach(function(ch,i){ chapters[i]=!!fd.get("ch_"+i); });
+      var o={caseId:UI.pwCase,chapters:chapters,status:fd.get("status"),date:fd.get("date")};
+      var ex=DB.pw.qcPlan.find(function(s){return s.caseId===UI.pwCase;});
+      if(ex) Object.assign(ex,o); else { o.id=uid(); DB.pw.qcPlan.push(o); }
+      if(o.status==="核定") setFlow(UI.pwCase,"f21",true);
+      save(); render(); toast("品質計畫檢核已儲存"+(o.status==="核定"?"，流程自動勾選":""));
+    });
+  },0);
+  return h;
+}
+function pwProg(){
+  var list=DB.pw.progress.filter(function(s){return s.caseId===UI.pwCase;})
+    .sort(function(a,b){return a.date<b.date?1:-1;});
+  var h='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editPwProg()">＋ 新增進度管理紀錄</button>':"")+
+    '<span class="small muted">提送／更新／預測／展延／趕工，核定後自動回寫流程</span></div>';
+  if(!list.length) return h+'<div class="empty">本案尚無進度管理紀錄</div>';
+  return h+list.map(function(s){
+    return '<div class="item"><div class="row between"><span class="title">'+esc(s.type)+'・'+esc(s.date)+'</span>'+statusTag(s.status)+'</div>'+
+    '<div class="small">預定進度 '+(Number(s.planned)||0)+'%・實際進度 '+(Number(s.actual)||0)+'%'+
+    (s.days?"・展延 "+esc(s.days)+" 天":"")+'</div>'+
+    (s.notes?'<div class="small muted">'+esc(s.notes)+'</div>':"")+
+    (canEdit()?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="editPwProg(\''+s.id+'\')">編輯</button>'+
+    '<button class="btn danger sm" onclick="delPw(\'progress\',\''+s.id+'\')">刪除</button></div>':"")+'</div>';
+  }).join("");
+}
+function editPwProg(id){
+  var s=DB.pw.progress.find(function(x){return x.id===id;})||{type:"提送",date:today(),planned:"",actual:"",days:"",status:"待審",notes:""};
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;});
+  openForm(id?"編輯進度紀錄":"新增進度管理紀錄",
+    '<div class="frow">'+fld("類型",sel("type",["提送","更新","預測","展延","趕工"],s.type))+fld("日期",inp("date",s.date,"date"))+'</div>'+
+    '<div class="frow">'+fld("預定進度 %",inp("planned",s.planned,"number",'min="0" max="100"'))+
+    fld("實際進度 %（自動帶案件進度）",inp("actual",s.actual!==""?s.actual:(c?c.progress:""),"number",'min="0" max="100"'))+'</div>'+
+    '<div class="frow">'+fld("展延天數（展延時填）",inp("days",s.days,"number",'min="0"'))+
+    fld("審查狀態",sel("status",["待審","核定","退回"],s.status))+'</div>'+
+    fld("說明",'<textarea name="notes">'+esc(s.notes)+'</textarea>'),
+    function(o){ o.caseId=UI.pwCase; o.planned=Number(o.planned)||0; o.actual=Number(o.actual)||0;
+      if(id) Object.assign(s,o); else { o.id=uid(); DB.pw.progress.push(o); }
+      if(o.status==="核定"&&o.type==="提送") setFlow(UI.pwCase,"f23",true);
+      if(o.status==="核定"&&o.type==="展延") setFlow(UI.pwCase,"f41",true);
+      if(o.type==="趕工") setFlow(UI.pwCase,"f42",true);
+      save(); closeModal(); render(); toast("進度紀錄已儲存"); });
+}
+function pwDeduct(){
+  var list=DB.pw.deduction.filter(function(s){return s.caseId===UI.pwCase;})
+    .sort(function(a,b){return a.date<b.date?1:-1;});
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{amount:0};
+  var small=(Number(c.amount)||0)<10000000;
+  var h='<div class="notice blue">查核品質缺失扣點紀錄表（114.10 版）常見項目節錄，完整項目以原表為準。'+
+    (small?'本案金額未達 1,000 萬，屬小型工程，紀錄表標示「小」。':"")+'</div>';
+  h+='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editDeduct()">＋ 新增扣點紀錄</button>':"")+'</div>';
+  if(!list.length) return h+'<div class="empty">本案尚無扣點紀錄</div>';
+  return h+list.map(function(d){
+    var byAttr={};
+    d.items.forEach(function(i){ byAttr[i.attr]=(byAttr[i.attr]||0)+(Number(i.points)||0); });
+    return '<div class="item"><div class="row between"><span class="title">'+esc(d.date)+' 查核扣點'+(d.small?' <span class="tag amber">小</span>':"")+'</span>'+
+    '<span class="tag red">合計 '+d.total+' 點</span></div>'+
+    '<div class="small muted">查核人員：'+esc(d.inspector||"—")+'・'+Object.keys(byAttr).map(function(k){return k+" "+byAttr[k]+" 點";}).join("、")+'</div>'+
+    '<div style="margin-top:6px">'+d.items.map(function(i){
+      return '<div class="small">'+esc(i.code)+' '+esc(i.name)+'（'+esc(i.attr)+'）<b>'+i.points+' 點</b></div>';}).join("")+'</div>'+
+    '<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="printDeduct(\''+d.id+'\')">列印</button>'+
+    (canEdit()?'<button class="btn danger sm" onclick="delPw(\'deduction\',\''+d.id+'\')">刪除</button>':"")+'</div></div>';
+  }).join("");
+}
+function editDeduct(){
+  UI.deductDraft={items:{}};
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{amount:0};
+  var small=(Number(c.amount)||0)<10000000;
+  var body='<div class="frow">'+fld("查核日期",inp("date",today(),"date"))+fld("查核人員",inp("inspector",""))+'</div>'+
+    '<label class="checkline"><input type="checkbox" name="small" '+(small?"checked":"")+'><span>小型工程（標示「小」）</span></label>'+
+    '<h3>缺失項目（勾選並填扣點）</h3>'+
+    DEDUCT_CATALOG.map(function(it,i){
+      return '<div class="checkline"><input type="checkbox" name="on_'+i+'" onchange="deductToggle('+i+',this.checked)">'+
+      '<span style="flex:1"><b>'+esc(it[0])+'</b> '+esc(it[1])+'<br><span class="small muted">歸屬：'+esc(it[4])+'・扣點級距 '+it[2]+(it[3]>it[2]?"–"+it[3]:"")+' 點</span></span>'+
+      '<input type="number" name="pts_'+i+'" value="'+it[2]+'" min="0" max="10" style="width:70px" aria-label="扣點"></div>';
+    }).join("")+
+    '<h3>自訂項目</h3><div class="frow">'+fld("項目名稱",inp("customName",""))+
+    fld("扣點",inp("customPts","","number",'min="0"'))+'</div>'+
+    fld("自訂歸屬",sel("customAttr",["承攬廠商","監造單位","專案管理"],"承攬廠商"));
+  openForm("新增查核扣點紀錄（114.10）", body, function(o){
+    var items=[];
+    DEDUCT_CATALOG.forEach(function(it,i){
+      if(o["on_"+i]) items.push({code:it[0],name:it[1],attr:it[4],points:Number(o["pts_"+i])||it[2]});
+    });
+    if(o.customName&&o.customName.trim())
+      items.push({code:"自訂",name:o.customName.trim(),attr:o.customAttr,points:Number(o.customPts)||0});
+    if(!items.length){ toast("請至少勾選一項缺失"); return; }
+    DB.pw.deduction.push({id:uid(),caseId:UI.pwCase,date:o.date,inspector:o.inspector,
+      small:!!o.small,items:items,total:items.reduce(function(s,i){return s+i.points;},0)});
+    setFlow(UI.pwCase,"f52",true);
+    save(); closeModal(); render(); toast("扣點紀錄已儲存，合計 "+items.reduce(function(s,i){return s+i.points;},0)+" 點");
+  },"儲存扣點紀錄");
+}
+function deductToggle(i,on){ /* 勾選狀態由表單送出時讀取 */ }
+function printDeduct(id){
+  var d=DB.pw.deduction.find(function(x){return x.id===id;});
+  printHTML("查核品質缺失扣點紀錄表（114.10）",
+    "<p>案件："+esc(caseName(d.caseId))+"｜查核日期："+esc(d.date)+"｜查核人員："+esc(d.inspector||"—")+(d.small?"｜小型工程「小」":"")+"</p>"+
+    "<table><tr><th>編號</th><th>缺失項目</th><th>歸屬</th><th>扣點</th></tr>"+
+    d.items.map(function(i){return "<tr><td>"+esc(i.code)+"</td><td>"+esc(i.name)+"</td><td>"+esc(i.attr)+"</td><td>"+i.points+"</td></tr>";}).join("")+
+    "<tr><td colspan='3'><b>合計</b></td><td><b>"+d.total+"</b></td></tr></table>");
+}
+
+/* ================= AI 草稿助理 ================= */
+var AI_TEMPLATES={
+ progress:{name:"進度回報",build:function(c){return "【進度回報】"+(c?c.name:"本案")+"\n目前施工進度約 "+(c?(Number(c.progress)||0):0)+"%，"+
+   "今日完成事項：＿＿＿＿。\n明日預定：＿＿＿＿。\n需協調事項：＿＿＿＿。\n以上回報，請查照。";}},
+ urge:{name:"催辦通知",build:function(c){return "您好，關於「"+(c?c.name:"本案")+"」尚有事項待辦理，"+
+   "請於＿＿月＿＿日前回覆辦理情形；如有困難請提前告知，以利協調。謝謝配合。";}},
+ defect:{name:"缺失改善通知",build:function(c){return "【缺失改善通知】"+(c?c.name:"本案")+"\n缺失事項：＿＿＿＿\n改善期限：＿＿月＿＿日\n"+
+   "請依限完成改善並拍照回傳，逾期將依契約規定辦理。";}},
+ quote:{name:"報價說明",build:function(c){return "您好，檢附「"+(c?c.name:"本案")+"」報價單一份，"+
+   "總價如報價單所列，含稅與否依單面註記。工期預估＿＿工作天，付款方式：＿＿＿＿。如有疑問歡迎來電討論。";}},
+ pay:{name:"請款通知",build:function(c){return "您好，「"+(c?c.name:"本案")+"」本期工程已達請款條件，"+
+   "檢附估驗／發票資料，請於＿＿月＿＿日前撥款。謝謝。";}}
+};
+function vAI(){
+  var cases=visibleCases();
+  var c=cases.find(function(x){return x.id===UI.pwCase;})||cases[0];
+  var h=pageHead("AI 草稿助理","範本草稿免 Key 可用・進階 AI 用自己的 Key");
+  h+='<div class="card"><h2>範本草稿（免 Key）</h2>'+
+    '<div class="tabs">'+Object.keys(AI_TEMPLATES).map(function(k){
+      return '<button class="'+(UI.aiTpl===k?"on":"")+'" onclick="UI.aiTpl=\''+k+'\';UI.aiOut=\'\';render()">'+AI_TEMPLATES[k].name+'</button>';}).join("")+'</div>'+
+    fld("帶入案件",'<select onchange="UI.pwCase=this.value;render()">'+
+      (cases.length?cases.map(function(x){return '<option value="'+x.id+'"'+(c&&x.id===c.id?" selected":"")+'>'+esc(x.name)+'</option>';}).join(""):'<option value="">尚無案件</option>')+'</select>')+
+    '<textarea id="aiDraft" style="min-height:150px">'+esc(UI.aiOut||AI_TEMPLATES[UI.aiTpl].build(c))+'</textarea>'+
+    '<div class="row" style="margin-top:10px"><button class="btn" onclick="copyDraft()">複製草稿</button>'+
+    '<span class="small muted">複製後自行貼到 LINE／Email 傳送，本工具不會自動寄出。</span></div></div>';
+  h+='<div class="card"><h2>進階 AI（填入自己的 API Key）</h2>'+
+    '<div class="notice">本公版<b>不內嵌任何 API Key</b>。使用進階 AI 時，請填入你自己的免費／付費 Key，費用由你的 Key 承擔；Key 只存在這台裝置的瀏覽器，不會上傳到任何伺服器（僅直接呼叫你選擇的 AI 服務商）。</div>'+
+    '<div class="frow">'+fld("服務商",'<select id="aiProvider">'+
+      [["openai","OpenAI"],["gemini","Google Gemini"]].map(function(p){
+        return '<option value="'+p[0]+'"'+(DB.settings.apiProvider===p[0]?" selected":"")+'>'+p[1]+'</option>';}).join("")+'</select>')+
+    fld("模型（留空用預設）",'<input type="text" id="aiModel" value="'+esc(DB.settings.apiModel)+'" placeholder="gpt-4o-mini / gemini-1.5-flash">')+'</div>'+
+    fld("你的 API Key",'<input type="password" id="aiKey" value="'+esc(DB.settings.apiKey)+'" placeholder="sk-… 或 AIza…" autocomplete="off">')+
+    fld("想請 AI 寫什麼",'<textarea id="aiPrompt" placeholder="例如：幫我把上面的進度回報改得更正式，並加入明日工項"></textarea>')+
+    '<div class="row"><button class="btn ghost" onclick="saveAiKey()">儲存 Key（本機）</button>'+
+    '<button class="btn teal" onclick="runAI()">用我的 Key 產生</button>'+
+    '<span class="small muted" id="aiStatus"></span></div></div>';
+  return h;
+}
+function copyDraft(){
+  var t=document.getElementById("aiDraft");
+  t.select();
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t.value).then(function(){toast("草稿已複製");},function(){toast("複製失敗，請手動選取複製");});
+  }else{ try{document.execCommand("copy");toast("草稿已複製");}catch(e){toast("請手動選取複製");} }
+}
+function saveAiKey(){
+  DB.settings.apiProvider=document.getElementById("aiProvider").value;
+  DB.settings.apiModel=document.getElementById("aiModel").value.trim();
+  DB.settings.apiKey=document.getElementById("aiKey").value.trim();
+  save(); toast("API Key 已存於本機瀏覽器");
+}
+async function runAI(){
+  saveAiKey();
+  var key=DB.settings.apiKey, prompt=document.getElementById("aiPrompt").value.trim();
+  var draft=document.getElementById("aiDraft").value;
+  var status=document.getElementById("aiStatus");
+  if(!key){ status.textContent="請先填入你自己的 API Key"; return; }
+  if(!prompt){ status.textContent="請先寫想請 AI 做什麼"; return; }
+  status.textContent="產生中…";
+  var full="你是工程工地管理助理，請用繁體中文回覆，直接給可用草稿，不要多餘說明。\n需求："+prompt+"\n參考草稿：\n"+draft;
+  try{
+    var text="";
+    if(DB.settings.apiProvider==="gemini"){
+      var model=DB.settings.apiModel||"gemini-1.5-flash";
+      var r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",
+        {method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+         body:JSON.stringify({contents:[{parts:[{text:full}]}]})});
+      var j=await r.json();
+      if(!r.ok) throw new Error((j.error&&j.error.message)||("HTTP "+r.status));
+      text=j.candidates[0].content.parts.map(function(p){return p.text;}).join("");
+    }else{
+      var r2=await fetch("https://api.openai.com/v1/chat/completions",
+        {method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+         body:JSON.stringify({model:DB.settings.apiModel||"gpt-4o-mini",
+           messages:[{role:"user",content:full}]})});
+      var j2=await r2.json();
+      if(!r2.ok) throw new Error((j2.error&&j2.error.message)||("HTTP "+r2.status));
+      text=j2.choices[0].message.content;
+    }
+    UI.aiOut=text; render(); toast("AI 草稿已產生");
+  }catch(e){
+    status.textContent="失敗："+e.message+"（請確認 Key、模型與網路）";
+  }
+}
+
+/* ================= 設定與帳號 ================= */
+function vSettings(){
+  var mb=(storageBytes()/1048576).toFixed(2);
+  var pct=Math.min(100,Math.round(storageBytes()/(5*1048576)*100));
+  var h=pageHead("設定與帳號","本機模式：資料只存在這個瀏覽器，不同裝置不互通");
+  h+='<div class="card"><h2>我的帳號</h2><p>'+esc(me().name)+'（'+ROLES[me().role]+'）・帳號 '+esc(me().username)+'</p>'+
+    '<div class="row"><button class="btn ghost" onclick="changePw()">變更密碼</button>'+
+    '<button class="btn ghost" onclick="logout()">登出／切換帳號</button></div>'+
+    fld("公司／單位名稱（顯示於報表）",'<input type="text" id="setCompany" value="'+esc(DB.settings.company)+'">')+
+    '<button class="btn ghost sm" onclick="DB.settings.company=document.getElementById(\'setCompany\').value.trim();save();toast(\'已儲存\')">儲存名稱</button></div>';
+  if(isAdmin()){
+    h+='<div class="card"><h2>本機帳號管理（管理員）</h2>'+
+      '<p class="small muted">同一瀏覽器內多人切換使用：管理員（全部）／工地主任（經營與品管）／師傅（只看自己排程、可打卡回報）／唯讀業主（只看指定案件）。這不是雲端帳號，換裝置需重新建立。</p>'+
+      '<div class="row" style="margin-bottom:10px"><button class="btn" onclick="editAccount()">＋ 新增帳號</button></div>'+
+      DB.accounts.map(function(a){
+        return '<div class="item"><div class="row between"><span class="title">'+esc(a.name)+'</span>'+
+        '<span class="tag '+(a.active===false?"gray":"blue")+'">'+ROLES[a.role]+(a.active===false?"・已停用":"")+'</span></div>'+
+        '<div class="small muted">帳號：'+esc(a.username)+
+        (a.role==="worker"?'・綁定師傅：'+esc(workerName(a.workerId)):"")+
+        (a.role==="viewer"?'・可看案件：'+(a.caseIds||[]).length+' 件':"")+'</div>'+
+        '<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="editAccount(\''+a.id+'\')">編輯</button>'+
+        '<button class="btn ghost sm" onclick="resetPw(\''+a.id+'\')">重設密碼</button>'+
+        (a.id!==me().id?'<button class="btn ghost sm" onclick="toggleAccount(\''+a.id+'\')">'+(a.active===false?"啟用":"停用")+'</button>'+
+        '<button class="btn danger sm" onclick="delAccount(\''+a.id+'\')">刪除</button>':"")+'</div></div>';
+      }).join("")+'</div>';
+  }
+  h+='<div class="card"><h2>備份與匯出</h2>'+
+    '<p class="small muted">本機資料約 '+mb+' MB（瀏覽器上限約 5 MB，照片最佔空間）。</p>'+
+    '<div class="meter"><i style="width:'+pct+'%"></i></div>'+
+    '<div class="row" style="margin-top:14px">'+
+    '<button class="btn" onclick="exportJSON()">匯出 JSON 備份</button>'+
+    '<label class="btn ghost" style="cursor:pointer">匯入 JSON 備份<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(this)"></label>'+
+    '<button class="btn ghost" onclick="exportHTML(false)">匯出空白公版 HTML</button>'+
+    '<button class="btn ghost" onclick="exportHTML(true)">匯出含資料 HTML</button></div>'+
+    '<p class="small muted">單一 HTML 檔可直接傳給別人開啟使用；「含資料」版會把目前資料（含帳號雜湊）一起打包，分享前請確認內容。API Key 不會被匯出。</p></div>';
+  h+='<div class="card"><h2>PWA 安裝與部署</h2>'+
+    '<p class="small">本頁已內建 manifest 與 service worker 註冊程式碼。匯出 HTML 後部署到 GitHub Pages 等靜態空間，再把 manifest.json 與 sw.js 放在同目錄，即可「加入主畫面」安裝並離線開啟。</p>'+
+    '<div class="row"><button class="btn ghost" onclick="downloadManifest()">下載 manifest.json</button>'+
+    '<button class="btn ghost" onclick="downloadSW()">下載 sw.js</button>'+
+    '<button class="btn ghost" onclick="installPWA()">安裝 App（若支援）</button></div>'+
+    '<p class="small muted">GitHub 版本管理：把匯出的 index.html、manifest.json、sw.js 放進你的 repo 並啟用 GitHub Pages 即可取得固定連結。Android 浮動視窗／通知連動等原生功能需另行打包 APK（例如以 TWA 包裝 PWA），不在本靜態版範圍。</p></div>';
+  if(isAdmin()){
+    h+='<div class="card"><h2>危險區</h2><button class="btn danger" onclick="wipeAll()">清除全部本機資料</button>'+
+      '<p class="small muted">會刪除此瀏覽器內所有案件、照片、帳號與設定，無法復原。請先匯出備份。</p></div>';
+  }
+  return h;
+}
+function changePw(){
+  openForm("變更密碼",
+    fld("目前密碼",inp("old","","password","required"))+
+    fld("新密碼（至少 8 字元）",inp("new","","password",'required minlength="8"')),
+    async function(o){
+      if(await hashPw(o.old)!==me().pwHash){ toast("目前密碼不正確"); return; }
+      me().pwHash=await hashPw(o.new); save(); closeModal(); toast("密碼已變更");
+    },"變更密碼");
+}
+function editAccount(id){
+  var a=DB.accounts.find(function(x){return x.id===id;})||{name:"",username:"",role:"worker",workerId:"",caseIds:[]};
+  openForm(id?"編輯帳號":"新增本機帳號",
+    fld("姓名 *",inp("name",a.name,"text","required"))+
+    '<div class="frow">'+fld("帳號 *",inp("username",a.username,"text","required"))+
+    fld("角色",sel("role",Object.keys(ROLES).map(function(k){return [k,ROLES[k]];}),a.role))+'</div>'+
+    (id?"":fld("初始密碼（至少 8 字元）",inp("password","","password",'required minlength="8"')))+
+    fld("綁定師傅（角色為師傅時）",sel("workerId",workerOpts(true),a.workerId))+
+    '<div class="f"><span style="display:block;margin-bottom:4px;color:var(--muted);font-weight:600">業主可看案件（角色為唯讀業主時）</span>'+
+    (DB.cases.length?DB.cases.map(function(c){
+      return '<label class="checkline"><input type="checkbox" name="caseIds" value="'+c.id+'" '+((a.caseIds||[]).indexOf(c.id)>=0?"checked":"")+'><span>'+esc(c.name)+'</span></label>';
+    }).join(""):'<p class="small muted">尚無案件</p>')+'</div>',
+    async function(o){
+      var dup=DB.accounts.find(function(x){return x.username===o.username.trim()&&x.id!==id;});
+      if(dup){ toast("帳號已存在"); return; }
+      o.caseIds=o.caseIds?(Array.isArray(o.caseIds)?o.caseIds:[o.caseIds]):[];
+      if(id){ var keep=a.pwHash,act=a.active; Object.assign(a,o); a.pwHash=keep; a.active=act; delete a.password; }
+      else { o.id=uid(); o.active=true; o.pwHash=await hashPw(o.password); delete o.password; DB.accounts.push(o); }
+      save(); closeModal(); render(); toast("帳號已儲存");
+    });
+}
+function resetPw(id){
+  openForm("重設密碼", fld("新密碼（至少 8 字元）",inp("password","","password",'required minlength="8"')),
+    async function(o){
+      var a=DB.accounts.find(function(x){return x.id===id;});
+      a.pwHash=await hashPw(o.password); save(); closeModal(); toast("密碼已重設，請告知使用者");
+    },"重設密碼");
+}
+function toggleAccount(id){
+  var a=DB.accounts.find(function(x){return x.id===id;});
+  a.active=a.active===false?true:false; save(); render();
+}
+function delAccount(id){
+  var a=DB.accounts.find(function(x){return x.id===id;});
+  askSure("確定刪除帳號「"+a.name+"」？",function(){
+    DB.accounts=DB.accounts.filter(function(x){return x.id!==id;}); save(); render(); toast("帳號已刪除");
+  });
+}
+function exportJSON(){
+  var copy=JSON.parse(JSON.stringify(DB));
+  copy.settings.apiKey=""; copy.session=null;
+  download("gongdi-backup-"+today()+".json", JSON.stringify(copy,null,2), "application/json");
+  toast("備份已匯出（不含 API Key）");
+}
+function importJSON(input){
+  var file=input.files[0]; if(!file) return;
+  file.text().then(function(text){
+    try{
+      var d=JSON.parse(text);
+      if(!d||d.v!==1||!Array.isArray(d.cases)) throw new Error("格式不符");
+      askSure("匯入將覆蓋目前全部本機資料，確定繼續？",function(){
+        var key=DB.settings.apiKey;
+        DB=d; DB.session=null;
+        if(DB.settings) DB.settings.apiKey=key||"";
+        save(); UI.view="overview"; render(); toast("備份已匯入，請重新登入");
+      });
+    }catch(e){ toast("匯入失敗：不是有效的備份檔"); }
+  });
+}
+function exportHTML(withData){
+  var html="<!doctype html>\n"+document.documentElement.outerHTML;
+  if(withData){
+    var copy=JSON.parse(JSON.stringify(DB));
+    copy.settings.apiKey=""; copy.session=null;
+    var embed="<script>window.__EMBEDDED_DB__="+JSON.stringify(copy).replace(/</g,"\\u003c")+";<\/script>";
+    html=html.replace("<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script></body>", embed+"</body>");
+  }
+  download(withData?"gongdi-with-data.html":"gongdi-public.html", html, "text/html");
+  toast("HTML 已匯出（不含 API Key）");
+}
+function downloadManifest(){
+  download("manifest.json", JSON.stringify({
+    name:"工程工地管理（公版）",short_name:"工地管理",start_url:".",scope:".",
+    display:"standalone",background_color:"#f4f1ea",theme_color:"#b45309",
+    icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23b45309'/%3E%3Cpath d='M20 78 L50 25 L80 78 Z' fill='none' stroke='white' stroke-width='8'/%3E%3C/svg%3E",sizes:"any",type:"image/svg+xml",purpose:"any"}]
+  },null,2),"application/json");
+}
+function downloadSW(){
+  download("sw.js",
+    "const CACHE='gongdi-v1';\n"+
+    "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json'])).then(()=>self.skipWaiting()));});\n"+
+    "self.addEventListener('activate',e=>{e.waitUntil(clients.claim());});\n"+
+    "self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r;}).catch(()=>caches.match(e.request)));});\n",
+    "text/javascript");
+}
+var deferredInstall=null;
+window.addEventListener("beforeinstallprompt",function(e){ e.preventDefault(); deferredInstall=e; });
+function installPWA(){
+  if(deferredInstall){ deferredInstall["prompt"](); }
+  else toast("此環境不支援直接安裝：部署到 HTTPS 空間後，用瀏覽器「加入主畫面」即可");
+}
+function wipeAll(){
+  askSure("確定清除全部本機資料？此動作無法復原。",function(){
+    localStorage.removeItem(LS_KEY); DB=blankDB(); UI.view="overview"; render(); toast("已清除全部資料");
+  });
+}
+
+/* ================= 啟動與 PWA ================= */
+(function init(){
+  var origRender=render;
+  render=function(){ origRender(); if(UI.view==="calc"&&me()) renderCalcOut(); };
+  render();
+  /* Service Worker：部署為獨立檔案（同目錄放 sw.js）時啟用離線；
+     在預覽 iframe 或 file:// 環境註冊失敗時靜默略過，不報錯。 */
+  try{
+    if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    }
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
