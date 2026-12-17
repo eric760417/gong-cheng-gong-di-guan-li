@@ -1554,7 +1554,7 @@ function exportHTML(withData){
     var copy=JSON.parse(JSON.stringify(DB));
     copy.settings.apiKey=""; copy.session=null;
     var embed="<script>window.__EMBEDDED_DB__="+JSON.stringify(copy).replace(/</g,"\\u003c")+";<\/script>";
-    html=html.replace("<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script></body>", embed+"</body>");
+    html=html.replace("<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}<\/script></body>", embed+"</body>");
   }
   download(withData?"gongdi-with-data.html":"gongdi-public.html", html, "text/html");
   toast("HTML 已匯出（不含 API Key）");
