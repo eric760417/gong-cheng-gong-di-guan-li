@@ -28,7 +28,7 @@ https://eric760417.github.io/gong-cheng-gong-di-guan-li/
 第一次開啟請先建立管理員帳號。手機可用瀏覽器「加入主畫面」安裝。資料只存在你自己的瀏覽器，不會上傳；換裝置不會自動同步，記得定期用內建功能匯出 JSON 備份。
 
 Android 也可以下載 APK：
-https://github.com/eric760417/gong-cheng-gong-di-guan-li/releases/download/v1.0.1/gong-cheng-gong-di-guan-li.apk
+https://github.com/eric760417/gong-cheng-gong-di-guan-li/releases/download/v1.0.2/gong-cheng-gong-di-guan-li.apk
 （未簽章版，安裝時需允許「未知來源」）
 
 進階 AI 功能需填自己的 API Key，費用由使用者自行負擔；不填也能用範本草稿。
