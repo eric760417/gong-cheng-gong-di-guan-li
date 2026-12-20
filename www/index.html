@@ -117,7 +117,7 @@ textarea{min-height:76px;resize:vertical}
 .signboard th{background:#eee;width:34%}
 .modalback{position:fixed;inset:0;background:rgba(20,15,5,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;padding:0}
 @media(min-width:640px){.modalback{align-items:center;padding:20px}}
-.modal{background:var(--panel);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px}
+.modal{background:var(--panel);width:100%;max-width:780px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px}
 @media(min-width:640px){.modal{border-radius:18px}}
 .modal h2{margin:0 0 14px;font-size:18px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:80;font-weight:700;box-shadow:var(--shadow);max-width:92vw;text-align:center}
@@ -125,6 +125,18 @@ textarea{min-height:76px;resize:vertical}
 .authcard{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:var(--shadow)}
 .authcard h1{font-size:22px;margin:8px 0 4px}
 .meter{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden}.meter>i{display:block;height:100%;background:var(--accent)}
+
+.discgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:900px){.discgrid{grid-template-columns:repeat(2,1fr)}}
+.disc{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:12px;text-align:left;box-shadow:var(--shadow);width:100%}
+.disc.on{border-color:var(--accent);background:var(--chip)}
+.disc b{font-size:16px;display:block}
+.disc .nums{font-size:12.5px;color:var(--muted);line-height:1.7}
+.disc .bad{color:var(--danger);font-weight:800}
+.ckitem{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--panel)}
+.ckitem.fail{border-color:var(--danger)}
+.sigpad{width:100%;height:140px;border:1.5px dashed var(--line);border-radius:12px;background:#fff;touch-action:none}
+.thumb{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 #printArea{display:none}
 @media print{
   body>*{display:none!important}
@@ -147,6 +159,11 @@ textarea{min-height:76px;resize:vertical}
 var LS_KEY = "gongdi_public_v1";
 var uid = function(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); };
 var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];}); };
+/* 匯入備份／嵌入資料的圖片欄位只接受 data:image 白名單，避免屬性跳脫注入 */
+var safeImg = function(v){
+  v=String(v==null?"":v).trim();
+  return /^data:image\/(png|jpeg|jpg|gif|webp);base64,[A-Za-z0-9+/=]+$/.test(v)?v:"";
+};
 var money = function(n){ n = Number(n)||0; return "NT$ " + n.toLocaleString("zh-TW",{maximumFractionDigits:0}); };
 var num = function(n){ return (Number(n)||0).toLocaleString("zh-TW",{maximumFractionDigits:2}); };
 var today = function(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
@@ -159,14 +176,150 @@ var SEED_SERVICES = [
  ["衛浴設備","套",38000],["廚具安裝","式",95000],["清潔細清","坪",600]
 ].map(function(s){ return {id:uid()+Math.random(),name:s[0],unit:s[1],price:s[2]}; });
 
-var QC_TEMPLATES = {
- "混凝土工程":["坍度試驗合格","澆置前模板清潔完成","澆置連續無冷縫","搗實確實無蜂窩","養護措施到位","試體取樣送驗"],
- "鋼筋工程":["鋼筋規格與圖說相符","間距與支數正確","搭接長度足夠","保護層墊塊設置","綁紮牢固無鬆動","預留筋位置正確"],
- "模板工程":["模板尺寸與高程正確","支撐穩固無變形","接縫密合無漏漿","脫模劑塗布均勻","預埋件位置正確","拆模時間符合規定"],
- "防水工程":["素地清潔乾燥","防水層塗布厚度足夠","牆角加強處理","試水 24 小時無滲漏","保護層施作完成","落水頭周邊密封"],
- "磁磚工程":["磁磚規格與樣品相符","平整度與對縫正確","空心檢查合格","填縫飽滿均勻","洩水坡度正確","收邊矽利康完整"],
- "油漆工程":["素地批土打磨平整","底漆塗布完整","面漆色澤均勻無流痕","陰陽角線條筆直","五金燈具保護完整","完工清潔無污染"]
-};
+var APP_VERSION = "v1.1（四分類自檢）";
+var DISCIPLINES = ["土建","消防","機電","職安衛"];
+var DISC_FILTERS = ["全部","土建","消防","機電","職安衛","未分類"];
+/* 預載自檢範本：土建10／消防9／機電10／職安衛13，與主空間一致。
+   檢查標準以核定圖說、施工規範、品質計畫或職業安全衛生計畫為準，
+   不預填未查證的法定數值；範本可編輯、複製、刪除。
+   每列：[檢查時機, 檢查項目, 檢查標準, 危害因素, 控制措施] */
+var BUILTIN_CHECK_TEMPLATES = [["土建", "放樣與高程", "施工前／施工中", [["施工前", "基準點與控制點複核", "依核定圖說與測量成果，誤差在容許範圍內", "", ""], ["施工前", "軸線、柱牆位置放樣", "依核定圖說，逐處標記並複測", "", ""], ["施工中", "樓層高程與水平基準移轉", "依核定圖說高程，量測紀錄實測值", "", ""], ["施工中", "預留孔洞、埋件位置標記", "依核定圖說與機電套圖", "", ""], ["完成", "放樣成果與圖說核對簽認", "複核無誤後始得進行下道工序", "", ""]]], ["土建", "土方開挖與回填", "施工前／施工中／完成", [["施工前", "開挖範圍、深度與邊坡確認", "依核定圖說與施工計畫", "", ""], ["施工前", "地下管線、鄰房與監測點確認", "依調查資料與監測計畫，異常即通報", "", ""], ["施工中", "開挖面排水與積水排除", "保持排水暢通，無明顯積水", "", ""], ["施工中", "棄土清運與車輛動線", "依施工計畫與交通維持計畫", "", ""], ["施工中", "回填材料與分層夯實", "依施工規範分層回填夯實，必要時辦理密度試驗", "", ""], ["完成", "回填高程與完成面平整度", "依核定圖說高程，量測紀錄", "", ""]]], ["土建", "擋土支撐／鋼板樁", "施工前／施工中", [["施工前", "擋土型式、樁長與支撐配置核對", "依核定擋土設計圖說", "", ""], ["施工中", "鋼板樁打設垂直度與咬合情形", "依施工規範，無明顯漏水漏土", "", ""], ["施工中", "橫擋、支撐與預力施加紀錄", "依核定設計值，紀錄實測值", "", ""], ["施工中", "監測儀器讀數與警戒值檢視", "依監測計畫，達警戒值立即通報處置", "", ""], ["施工中", "支撐拆除順序與回撐確認", "依核定拆除計畫分段辦理", "", ""]]], ["土建", "鋼筋", "施工前／施工中／完成", [["施工前", "鋼筋材質、號數與檢驗報告", "符合送審核定材料，檢驗報告齊全", "", ""], ["施工中", "主筋、箍筋數量與間距", "依核定圖說，量測紀錄實測值", "", ""], ["施工中", "搭接、錨定與彎鉤長度", "依核定圖說與施工規範", "", ""], ["施工中", "保護層厚度與墊塊設置", "依核定圖說，墊塊穩固不位移", "", ""], ["施工中", "綁紮固定與預埋件、套管位置", "牢固，澆置時不致位移", "", ""], ["完成", "澆置前鋼筋查驗簽認", "查驗合格後始得澆置混凝土", "", ""]]], ["土建", "模板", "施工前／施工中／完成", [["施工前", "模板材質、尺寸與組立圖核對", "依核定圖說與模板計畫", "", ""], ["施工中", "柱牆梁版位置、尺寸與垂直水平度", "依核定圖說，量測紀錄實測值", "", ""], ["施工中", "支撐、斜撐與固定情形", "牢固無鬆動，支撐基礎穩固", "", ""], ["施工中", "接縫密合與漏漿預防", "接縫密合，必要處封填", "", ""], ["施工中", "預留孔位、套管與埋件", "依核定圖說與機電套圖", "", ""], ["完成", "拆模時機與拆模後混凝土面檢視", "依施工規範與強度條件，缺失即記錄改善", "", ""]]], ["土建", "混凝土澆置與養護", "施工前／施工中／完成", [["施工前", "澆置範圍、順序與機具人力配置", "依澆置計畫，備妥備援機具", "", ""], ["施工前", "模板內清理、鋼筋查驗完成確認", "無雜物積水，查驗簽認完成", "", ""], ["施工中", "混凝土配比、坍度與溫度檢測", "依核定配比與施工規範，紀錄實測值", "", ""], ["施工中", "澆置分層、搗實與接縫處理", "分層澆置充分搗實，無蜂窩孔洞", "", ""], ["施工中", "試體取樣與編號送驗", "依規定組數取樣，紀錄對應位置", "", ""], ["完成", "養護方式與養護期間執行", "依施工計畫持續養護並紀錄", "", ""]]], ["土建", "砌築粉刷", "施工前／施工中／完成", [["施工前", "砌體材料、砂漿配比與放樣", "依核定圖說與送審材料", "", ""], ["施工中", "砌築垂直水平、灰縫與交丁情形", "依施工規範，量測紀錄", "", ""], ["施工中", "門窗樘、預留孔與管線配合", "依核定圖說，固定牢固", "", ""], ["施工中", "粉刷打底、面層厚度與平整度", "依施工規範，無空鼓裂縫", "", ""], ["完成", "完成面平整、陰陽角與清潔", "目視與量測合格，缺失即修補", "", ""]]], ["土建", "防水", "施工前／施工中／完成", [["施工前", "基底清理、含水情形與裂縫處理", "基底乾燥堅實，無粉塵油污", "", ""], ["施工中", "防水材料規格與塗布道數、厚度", "依核定材料與產品施工說明", "", ""], ["施工中", "陰角、管根與接縫補強", "補強完整，無漏塗破損", "", ""], ["完成", "試水或淋水測試", "依施工計畫辦理，無滲漏", "", ""], ["完成", "保護層施作與完成面保護", "完整覆蓋，後續工種不致破壞", "", ""]]], ["土建", "磁磚地坪", "施工前／施工中／完成", [["施工前", "磁磚規格、色號與放樣分割", "依核定圖說與送審樣品", "", ""], ["施工中", "黏著材料、貼附與敲實情形", "依施工規範，無空鼓", "", ""], ["施工中", "平整度、洩水坡度與對縫", "依核定圖說，量測紀錄", "", ""], ["施工中", "伸縮縫、收邊與踢腳處理", "依核定圖說施作完整", "", ""], ["完成", "填縫、清潔與完成面檢視", "縫面均勻，無破損污染", "", ""]]], ["土建", "門窗／帷幕牆", "施工前／施工中／完成", [["施工前", "門窗／帷幕規格、尺寸與送審核定", "符合核定圖說與送審資料", "", ""], ["施工中", "樘體位置、垂直水平與固定錨件", "依核定圖說，固定牢固", "", ""], ["施工中", "填縫、防水膠與排水孔設置", "依施工說明，連續密實", "", ""], ["施工中", "玻璃、五金與開啟功能測試", "開啟順暢，鎖固正常", "", ""], ["完成", "淋水測試與完成面保護", "無滲漏，表面無刮傷污染", "", ""]]], ["消防", "消防配管與穿樑套管", "施工前／施工中／完成", [["施工前", "管材、管徑與配管路線核對", "依核定消防圖說與送審材料", "", ""], ["施工中", "穿樑、穿牆套管位置與封堵預留", "依套圖施作，不損及結構鋼筋", "", ""], ["施工中", "管線吊支架間距與固定", "依施工規範，牢固不下垂", "", ""], ["施工中", "管線試壓與漏水檢視", "依核定試壓程序，紀錄實測值，無洩漏", "", ""], ["完成", "管線標示、油漆與閥件位置標記", "標示清楚，閥件可操作檢修", "", ""]]], ["消防", "自動撒水", "施工前／施工中／完成", [["施工前", "撒水頭型式、溫度等級與配置核對", "依核定消防圖說", "", ""], ["施工中", "支管、幹管配置與末端試水裝置", "依核定圖說施作完整", "", ""], ["施工中", "撒水頭位置與障礙物距離", "依核定圖說，無遮蔽影響撒水", "", ""], ["完成", "系統試壓、流水檢知與警報連動測試", "連動正常，紀錄測試結果", "", ""], ["完成", "控制閥開啟狀態與標示", "常開並標示，管理方式明確", "", ""]]], ["消防", "火警探測與警報", "施工前／施工中／完成", [["施工前", "探測器型式、位置與迴路配置核對", "依核定消防圖說", "", ""], ["施工中", "配線、端子與迴路絕緣檢測", "依施工規範，紀錄量測值", "", ""], ["施工中", "手動報警機、警鈴與標示燈位置", "依核定圖說，標示清楚", "", ""], ["完成", "探測器作動與受信總機顯示測試", "逐區測試，顯示正確無誤報", "", ""], ["完成", "警報音響與廣播連動測試", "連動正常，紀錄測試結果", "", ""]]], ["消防", "消防栓與消防泵浦", "施工前／施工中／完成", [["施工前", "消防栓箱、泵浦規格與水源確認", "依核定消防圖說與送審資料", "", ""], ["施工中", "泵浦安裝、配管與電源配線", "固定牢固，配線正確", "", ""], ["施工中", "水箱水位、補水與溢流裝置", "功能正常，標示清楚", "", ""], ["完成", "泵浦啟動、壓力與流量測試", "依核定性能曲線，紀錄實測值", "", ""], ["完成", "消防栓出水與水帶、瞄子配置", "出水正常，配件齊全", "", ""]]], ["消防", "排煙", "施工前／施工中／完成", [["施工前", "排煙口、風管與排煙機配置核對", "依核定消防圖說", "", ""], ["施工中", "風管材質、接縫與吊支架固定", "依施工規範，牢固密合", "", ""], ["施工中", "排煙閘門、手動啟動裝置位置", "依核定圖說，標示清楚", "", ""], ["完成", "排煙機啟動與風量量測", "依核定設計值，紀錄實測值", "", ""], ["完成", "火警連動啟動與補風確認", "連動正常，紀錄測試結果", "", ""]]], ["消防", "緊急照明與避難指示", "施工前／施工中／完成", [["施工前", "燈具型式、位置與迴路核對", "依核定消防圖說", "", ""], ["施工中", "配線、固定與方向標示正確性", "指向避難方向，標示清楚", "", ""], ["完成", "切換緊急電源點燈測試", "停電自動點亮，紀錄測試結果", "", ""], ["完成", "出口標示與避難方向指示完整性", "逐處檢視，無遮蔽損壞", "", ""]]], ["消防", "滅火器", "完成／定期檢點", [["完成", "設置位置、數量與標示核對", "依核定消防圖說，取用方便", "", ""], ["完成", "藥劑種類、有效期限與壓力指示", "在有效期限內，壓力指示正常", "", ""], ["完成", "本體外觀、軟管與安全插梢檢視", "無鏽蝕損傷，插梢完整", "", ""], ["完成", "檢點紀錄與責任人標示", "紀錄完整，定期檢點", "", ""]]], ["消防", "防火門／防火區劃封堵", "施工前／施工中／完成", [["施工前", "防火門等級、位置與開啟方向核對", "依核定圖說與防火區劃", "", ""], ["施工中", "門樘固定、門扇間隙與自動關閉裝置", "關閉密合，閉門器功能正常", "", ""], ["施工中", "管線穿越防火區劃之封堵材料與施作", "依核定封堵工法，完整密實", "", ""], ["完成", "防火門開啟、逃生五金功能測試", "開啟順暢，不上鎖阻礙逃生", "", ""], ["完成", "區劃完整性巡查與缺口修補", "無未封堵孔洞，紀錄位置", "", ""]]], ["消防", "消防系統整合測試", "完成", [["完成", "火警探測、警報與廣播連動", "逐區測試，連動正確", "", ""], ["完成", "撒水、消防栓泵浦自動啟動", "啟動正常，壓力紀錄實測值", "", ""], ["完成", "排煙、防火門與電梯連動", "依核定連動邏輯作動", "", ""], ["完成", "緊急電源切換與各系統供電", "切換正常，無中斷異常", "", ""], ["完成", "測試缺失清單、改善與複測紀錄", "缺失逐項結案後始得交付", "", ""]]], ["機電", "電氣配管配線", "施工前／施工中／完成", [["施工前", "管材、線徑與迴路配置核對", "依核定電氣圖說與送審材料", "", ""], ["施工中", "配管路徑、彎曲與固定情形", "依施工規範，不損及結構", "", ""], ["施工中", "穿線、接線與端子壓接品質", "接續牢固，色別正確", "", ""], ["完成", "絕緣電阻與導通量測", "依施工規範，紀錄量測值", "", ""], ["完成", "迴路標示與竣工圖核對", "標示與圖說一致", "", ""]]], ["機電", "配電盤／接地／絕緣", "施工前／施工中／完成", [["施工前", "配電盤規格、斷路器容量與送審核定", "依核定圖說與負載計算", "", ""], ["施工中", "盤體固定、進出線與端子鎖固", "牢固，扭力與標示正確", "", ""], ["施工中", "接地系統施作與接地電阻量測", "依核定設計值，紀錄實測值", "", ""], ["完成", "絕緣電阻、相序與電壓量測", "紀錄量測值，無異常", "", ""], ["完成", "盤面標示、單線圖與操作說明", "標示清楚，資料齊全", "", ""]]], ["機電", "照明插座", "施工中／完成", [["施工中", "燈具、插座位置與高程核對", "依核定圖說", "", ""], ["施工中", "開關迴路、調光與感應功能", "作動正常", "", ""], ["完成", "插座極性、接地與漏電斷路器測試", "測試正常，紀錄結果", "", ""], ["完成", "照度量測與燈具損壞檢視", "依核定設計值，紀錄實測值", "", ""]]], ["機電", "給排水", "施工前／施工中／完成", [["施工前", "管材、管徑與坡度配置核對", "依核定給排水圖說", "", ""], ["施工中", "配管固定、套管與防水收頭", "牢固，穿樓板處封堵完整", "", ""], ["施工中", "給水試壓與排水通水測試", "無洩漏、排水順暢，紀錄結果", "", ""], ["施工中", "衛生器具安裝與存水彎設置", "固定牢固，無臭氣回流", "", ""], ["完成", "水錶、閥件標示與檢修口確認", "標示清楚，可檢修", "", ""]]], ["機電", "空調風管與設備", "施工前／施工中／完成", [["施工前", "設備規格、風管尺寸與配置核對", "依核定空調圖說與送審資料", "", ""], ["施工中", "風管接縫、保溫與吊支架固定", "密合牢固，保溫完整", "", ""], ["施工中", "冷媒／冰水配管試壓與保溫", "無洩漏，保溫完整", "", ""], ["完成", "風量、溫度量測與平衡調整", "依核定設計值，紀錄實測值", "", ""], ["完成", "控制、感測器與連動測試", "作動正常，紀錄結果", "", ""]]], ["機電", "弱電／監控", "施工中／完成", [["施工中", "弱電配管、線材規格與標示", "依核定圖說，標示清楚", "", ""], ["施工中", "攝影機、門禁與對講設備位置", "依核定圖說，固定牢固", "", ""], ["完成", "影像、錄影與門禁功能測試", "逐點測試，紀錄結果", "", ""], ["完成", "網路、電話點位導通測試", "逐點測試合格", "", ""]]], ["機電", "發電機與 ATS", "施工前／施工中／完成", [["施工前", "發電機容量、油箱與排煙配置核對", "依核定圖說與送審資料", "", ""], ["施工中", "基礎固定、配線與接地施作", "牢固正確，紀錄量測值", "", ""], ["完成", "自動啟動、ATS 切換與負載測試", "切換正常，紀錄電壓頻率實測值", "", ""], ["完成", "燃油、冷卻與警報功能檢視", "油量充足，警報正常", "", ""], ["完成", "操作說明、保養紀錄與責任人標示", "資料齊全，定期試運轉", "", ""]]], ["機電", "UPS", "施工中／完成", [["施工中", "UPS 容量、電池組與配線核對", "依核定圖說與送審資料", "", ""], ["完成", "市電中斷切換與供電測試", "切換正常，紀錄備援時間實測值", "", ""], ["完成", "警報、監控與旁路功能測試", "作動正常", "", ""], ["完成", "電池外觀、端子與環境溫度檢視", "無膨脹漏液，通風良好", "", ""]]], ["機電", "電梯", "施工中／完成", [["施工中", "井道尺寸、導軌與機房設備核對", "依核定圖說與廠商施工圖", "", ""], ["施工中", "門機、叫車與安全裝置安裝", "依廠商說明施作完整", "", ""], ["完成", "運行、平層與門開關功能測試", "運行平順，平層準確", "", ""], ["完成", "緊急通話、停電救援與消防連動測試", "作動正常，紀錄結果", "", ""], ["完成", "使用許可、檢查合格證與保養契約確認", "證照齊全在有效期限內", "", ""]]], ["機電", "機電整合測試與試運轉", "完成", [["完成", "各系統單機試運轉紀錄彙整", "紀錄齊全，缺失逐項列管", "", ""], ["完成", "消防、空調、電梯與發電機連動測試", "依核定連動邏輯作動", "", ""], ["完成", "停電復電全系統切換演練", "切換順序正確，無異常跳脫", "", ""], ["完成", "中央監控點位與警報顯示核對", "逐點核對正確", "", ""], ["完成", "試運轉缺失改善與複測結案", "全數結案後始得交付", "", ""]]], ["職安衛", "危害告知與勤前教育", "作業前", [["作業前", "當日作業內容、危害因素告知", "告知紀錄簽名齊全", "不熟悉作業危害", "勤前教育與危害告知單簽認"], ["作業前", "個人防護具配戴確認", "依作業別配戴完整", "墜落、物體飛落、感電", "安全帽、安全帶、絕緣手套等依作業配戴"], ["作業前", "新進／變更作業人員教育訓練", "完成訓練始得作業", "未受訓操作", "查核訓練紀錄與證照"], ["作業前", "緊急應變與通報方式確認", "人員知悉集合點與通報流程", "災害擴大", "張貼緊急聯絡與疏散路線"]]], ["職安衛", "施工架", "作業前／作業中", [["作業前", "施工架組立、繫牆與斜撐完整性", "依施工架計畫與作業程序", "倒塌、墜落", "繫牆桿與斜撐逐處檢點，缺失即補強"], ["作業前", "踏板、護欄與安全網設置", "完整無缺口", "墜落、物體飛落", "護欄與踢腳板齊全，物料不堆置踏板"], ["作業中", "上下設備與通道暢通", "通道無障礙", "跌倒、墜落", "設置安全上下設備並保持暢通"], ["作業後", "強風、地震、豪雨後復工檢點", "檢點合格始得復工", "結構鬆動倒塌", "災後全面檢點並紀錄"]]], ["職安衛", "高處作業與墜落防護", "作業前／作業中", [["作業前", "開口、邊緣護欄與覆蓋設置", "完整牢固，標示清楚", "墜落", "護欄、覆蓋與警示帶設置"], ["作業前", "安全帶、安全母索與錨點確認", "錨點牢固，正確勾掛", "墜落", "使用全身式安全帶並確實勾掛"], ["作業中", "梯子、高空工作車使用情形", "依作業程序，專人操作", "墜落、翻覆", "合格設備、地面平整、有人監護"], ["作業中", "物料吊運與下方管制", "下方淨空管制", "物體飛落", "吊運路徑管制，禁止人員停留下方"]]], ["職安衛", "開挖與擋土", "作業前／作業中", [["作業前", "開挖邊坡、擋土支撐與監測確認", "依核定擋土設計", "崩塌、土石掩埋", "支撐逐處檢點，監測讀數檢視"], ["作業前", "開挖邊緣護欄、警示與上下設備", "設置完整", "墜落", "護欄與安全上下設備設置"], ["作業中", "地下水、積水與排水情形", "排水暢通", "崩塌、感電", "抽排水設備正常運作"], ["作業中", "重機具作業半徑與指揮人員", "有人指揮管制", "碰撞、翻覆", "作業半徑淨空，專人指揮"]]], ["職安衛", "吊掛與起重機具", "作業前／作業中", [["作業前", "起重機具檢查合格證與操作人員證照", "證照在有效期限內", "機具故障、無照操作", "查核證照與定期檢查紀錄"], ["作業前", "吊具、鋼索與吊掛方式檢點", "無損傷變形", "吊物墜落", "使用合格吊具，試吊確認平衡"], ["作業中", "吊掛指揮訊號與作業半徑管制", "訊號統一，下方淨空", "碰撞、墜落", "專人指揮，管制區禁止進入"], ["作業後", "機具停放、吊臂收納與電源切斷", "停放穩固", "翻覆、感電", "收納固定並切斷電源"]]], ["職安衛", "臨時用電與感電防止", "作業前／作業中", [["作業前", "臨時配電箱、漏電斷路器功能測試", "測試正常", "感電", "漏電斷路器逐箱測試並紀錄"], ["作業前", "電線架高、保護與破損檢視", "無破皮裸露", "感電、絆倒", "架高或加保護套，破損即更換"], ["作業中", "電動工具絕緣與接地確認", "絕緣良好", "感電", "使用雙重絕緣或接地工具"], ["作業中", "潮濕場所用電管制", "依作業程序", "感電", "降低電壓或使用漏電保護，專人監護"]]], ["職安衛", "機械設備檢點", "作業前", [["作業前", "切割、研磨設備護罩與開關檢點", "護罩完整，開關正常", "切割、捲入", "護罩不得拆除，異常即停用掛牌"], ["作業前", "空壓機、發電機等設備檢點", "運轉正常無異音漏油", "爆炸、火災", "壓力容器定期檢查，遠離易燃物"], ["作業前", "車輛系機械警報、燈光與煞車檢點", "功能正常", "碰撞、翻覆", "作業前檢點紀錄，專人指揮倒車"], ["作業後", "設備停機、斷電與鑰匙保管", "確實斷電上鎖", "誤啟動", "停機斷電，鑰匙專人保管"]]], ["職安衛", "熱危害", "作業前／作業中", [["作業前", "氣溫、熱指數與作業時段安排", "依熱危害預防計畫調整", "熱中暑、熱衰竭", "避開高溫時段，輪替休息"], ["作業中", "飲水、鹽分與陰涼休息區設置", "供應充足", "脫水、熱疾病", "設置飲水與遮陰休息區"], ["作業中", "人員身體狀況觀察與通報", "異常立即處置送醫", "熱疾病惡化", "夥伴互看，症狀即停工就醫"]]], ["職安衛", "局限空間", "作業前／作業中／作業後", [["作業前", "作業許可、危害評估與通風換氣", "許可核准始得進入", "缺氧、中毒", "強制通風，許可制度管制"], ["作業前", "氧氣與有害氣體濃度量測", "依作業程序量測合格", "缺氧、中毒", "量測紀錄實測值，不合格禁止進入"], ["作業中", "監視人員、通訊與救援設備配置", "專人監視，設備齊全", "救援不及", "監視人員不得離開，救援設備待命"], ["作業後", "人員清點與空間封閉確認", "全員撤出始得封閉", "人員受困", "清點簽退後封閉上鎖"]]], ["職安衛", "化學品與 SDS", "作業前／作業中", [["作業前", "化學品清單、標示與 SDS 備置", "標示清楚，SDS 可取得", "中毒、火災", "容器標示，SDS 置於作業場所"], ["作業前", "防護具與通風設備確認", "依 SDS 配戴使用", "吸入、皮膚接觸", "依 SDS 選用口罩、手套與通風"], ["作業中", "化學品儲存、相容性與洩漏處置", "分類存放，洩漏即處置", "火災、污染", "不相容分開存放，備洩漏處理器材"], ["作業後", "廢棄容器與殘液處理", "依廢棄物程序辦理", "污染、中毒", "專用容器收集，委託合格清除"]]], ["職安衛", "動火作業", "作業前／作業中／作業後", [["作業前", "動火許可、周邊易燃物清除與防火毯", "許可核准始得作業", "火災、爆炸", "清除易燃物，防火毯遮蔽"], ["作業前", "滅火器、消防水源與監視人員配置", "設備齊全，專人監視", "火災擴大", "滅火器材待命，監視人員在場"], ["作業中", "氣體鋼瓶固定、軟管與回火防止裝置", "固定牢固，裝置正常", "爆炸、火災", "鋼瓶直立固定，檢點軟管"], ["作業後", "餘燼、火星巡查與復查紀錄", "確認無復燃始得離場", "復燃火災", "作業後巡查並紀錄"]]], ["職安衛", "環境整理與交通維持", "作業中／作業後", [["作業中", "材料堆置、通道與逃生路線暢通", "通道淨空，堆置穩固", "跌倒、逃生阻礙", "劃定堆置區，每日整理"], ["作業中", "工區出入口、圍籬與警示標誌", "設置完整清楚", "車輛碰撞、民眾誤入", "圍籬與警示燈、標誌設置"], ["作業中", "交通維持人員與車輛進出管制", "專人指揮", "交通衝突", "尖峰時段加強指揮管制"], ["作業後", "廢棄物清運、路面清潔與揚塵防制", "清潔完成", "污染、滑倒", "每日清運灑水，路面無泥濘"]]], ["職安衛", "汛期／豪雨防災", "作業前／作業中／作業後", [["作業前", "氣象資訊、停工標準與通報名單確認", "依防災計畫辦理", "淹水、崩塌", "指定防災負責人與聯絡名單"], ["作業前", "排水溝、集水井與抽水機檢點", "排水暢通，設備可運作", "積水、邊坡崩塌", "清疏排水，抽水機試運轉"], ["作業前", "施工架、圍籬、吊掛物與材料固定補強", "固定牢固", "倒塌、飛落", "繫牆斜撐補強，材料綑綁固定"], ["作業中", "豪雨期間巡查與人員撤離", "達停工標準即撤離", "淹水、感電", "巡查紀錄，必要時停工撤離"], ["作業後", "復工前全面檢點（邊坡、支撐、施工架、用電）", "檢點合格始得復工", "崩塌、感電、墜落", "災後檢點紀錄簽認後復工"]]]];
+function seedCheckTemplates(){
+  return BUILTIN_CHECK_TEMPLATES.map(function(t,i){
+    return {id:"builtin-tpl-"+i,discipline:t[0],name:t[1],timing:t[2],builtin:true,updatedAt:0,
+      items:t[3].map(function(r){return {timing:r[0],item:r[1],standard:r[2],hazard:r[3]||"",controlMeasure:r[4]||""};})};
+  });
+}
+function classifyLegacyCheck(name){
+  var n=String(name||"");
+  if(/消防|撒水|火警|探測|警報|排煙|滅火|防火|避難|緊急照明/.test(n)) return "消防";
+  if(/職安|安全衛生|施工架|高處|墜落|吊掛|起重|動火|局限|熱危害|化學品|危害告知|勤前/.test(n)) return "職安衛";
+  if(/水電|電氣|配電|接地|絕緣|照明|插座|給排水|空調|弱電|監控|發電機|UPS|電梯|機電/.test(n)) return "機電";
+  if(/鋼筋|模板|混凝土|防水|磁磚|油漆|砌築|粉刷|土方|放樣|高程|擋土|鋼板樁|門窗|帷幕|地坪|土建/.test(n)) return "土建";
+  return "未分類";
+}
+function normalizeCheckItem(i){
+  i=i||{};
+  return {timing:i.timing||"",item:i.item||i.name||"",standard:i.standard||"",
+    hazard:i.hazard||"",controlMeasure:i.controlMeasure||"",
+    design:i.design||"",measured:i.measured||"",
+    result:i.result||"待確認",note:i.note||"",photo:i.photo||"",
+    owner:i.owner||"",due:i.due||"",
+    defectId:i.defectId||"",defectNo:i.defectNo||"",defectStatus:i.defectStatus||""};
+}
+/* 舊本機資料升級：補欄位、舊檢查自動分類、範本首次預載、缺失補編號。
+   只補不刪，既有案件／帳號／檢查／缺失／表單一律保留。 */
+function migrateDB(d){
+  if(!d||typeof d!=="object") d={};
+  ["cases","schedules","workers","photos","quotes","finance","daily","checks","defects","plans","services","accounts"].forEach(function(k){
+    if(!Array.isArray(d[k])) d[k]=[];
+  });
+  if(!d.pw||typeof d.pw!=="object") d.pw={};
+  ["signboard","qcStaff","qcPlan","progress","deduction"].forEach(function(k){
+    if(!Array.isArray(d.pw[k])) d.pw[k]=[];
+  });
+  if(!d.flow||typeof d.flow!=="object") d.flow={};
+  if(!d.settings||typeof d.settings!=="object") d.settings={company:"",apiProvider:"openai",apiKey:"",apiModel:""};
+  if(d.settings.apiKey==null) d.settings.apiKey="";
+  if(!Array.isArray(d.checkTemplates)) d.checkTemplates=seedCheckTemplates();
+  d.checkTemplates.forEach(function(t){
+    if(!t.discipline) t.discipline=classifyLegacyCheck(t.name);
+    if(!Array.isArray(t.items)) t.items=[];
+    t.items=t.items.map(function(i){return {timing:i.timing||"",item:i.item||i.name||"",
+      standard:i.standard||"",hazard:i.hazard||"",controlMeasure:i.controlMeasure||""};});
+  });
+  d.checks.forEach(function(c){
+    if(!c.templateName) c.templateName=c.type||"自主檢查";
+    if(!c.type) c.type=c.templateName;
+    if(!c.discipline) c.discipline=classifyLegacyCheck(c.templateName);
+    if(c.contractor==null) c.contractor="";
+    if(c.location==null) c.location="";
+    if(c.signature==null) c.signature="";
+    if(!Array.isArray(c.items)) c.items=[];
+    c.items=c.items.map(normalizeCheckItem);
+  });
+  var seq=Number(d.defectSeq)||0;
+  d.defects.forEach(function(x){
+    if(!x.no){ seq++; x.no="D"+String(seq).padStart(3,"0"); }
+    var m=/^(\d+)$/.exec(String(x.no).replace(/^D/i,""));
+    if(m) seq=Math.max(seq,Number(m[1]));
+    if(!x.discipline) x.discipline=x.fromCheck?classifyLegacyCheck(x.title):"未分類";
+    if(x.location==null) x.location="";
+    if(x.owner==null) x.owner="";
+    if(x.standard==null) x.standard="";
+    if(x.measured==null) x.measured="";
+    if(x.photo==null) x.photo="";
+    if(x.sourceKey==null) x.sourceKey="";
+    if(x.checkId==null) x.checkId=x.fromCheck||"";
+    if(x.itemName==null) x.itemName="";
+    if(x.templateName==null) x.templateName="";
+  });
+  d.defectSeq=seq;
+  /* 分類白名單：未知分類一律歸未分類，避免儲存字串進入 inline handler */
+  var DISC_OK=["土建","消防","機電","職安衛","未分類"];
+  d.checkTemplates.forEach(function(t){ if(DISC_OK.indexOf(t.discipline)<0) t.discipline="未分類"; });
+  d.checks.forEach(function(c){ if(DISC_OK.indexOf(c.discipline)<0) c.discipline="未分類"; });
+  d.defects.forEach(function(x){ if(DISC_OK.indexOf(x.discipline)<0) x.discipline="未分類"; });
+  d.plans.forEach(function(p){
+    if(!Array.isArray(p.pins)) p.pins=[];
+    p.pins.forEach(function(pin){
+      pin.x=Math.max(0,Math.min(100,Number(pin.x)||0));
+      pin.y=Math.max(0,Math.min(100,Number(pin.y)||0));
+      pin.note=String(pin.note||"");
+    });
+  });
+  /* 圖片欄位消毒：非 data:image 白名單一律清空 */
+  d.photos.forEach(function(p){ p.img=safeImg(p.img); });
+  d.plans.forEach(function(p){ p.img=safeImg(p.img); });
+  d.checks.forEach(function(c){ c.signature=safeImg(c.signature);
+    c.items.forEach(function(i){ i.photo=safeImg(i.photo); }); });
+  d.defects.forEach(function(x){ x.photo=safeImg(x.photo); });
+  /* 紀錄 ID 正規化為安全字元集（避免 inline handler 注入），並同步所有參照 */
+  var safeId=function(id){ return /^[A-Za-z0-9_-]+$/.test(String(id||"")); };
+  var remapList=function(list){
+    var map={};
+    list.forEach(function(r){
+      if(!r||typeof r!=="object") return;
+      if(!safeId(r.id)){ var nid=uid(); if(r.id) map[r.id]=nid; r.id=nid; }
+    });
+    return map;
+  };
+  var caseMap=remapList(d.cases), workerMap=remapList(d.workers),
+      checkMap=remapList(d.checks), tplMap=remapList(d.checkTemplates),
+      defectMap=remapList(d.defects), accountMap=remapList(d.accounts);
+  ["schedules","photos","quotes","finance","daily","plans"].forEach(function(k){ remapList(d[k]); });
+  ["signboard","qcStaff","qcPlan","progress","deduction"].forEach(function(k){ remapList(d.pw[k]); });
+  remapList(d.services);
+  var fix=function(v,map){ return map[v]||v; };
+  ["schedules","photos","daily","plans","quotes","finance"].forEach(function(k){
+    d[k].forEach(function(r){ if(r.caseId) r.caseId=fix(r.caseId,caseMap); });
+  });
+  d.schedules.forEach(function(r){ if(r.workerId) r.workerId=fix(r.workerId,workerMap); });
+  d.checks.forEach(function(c){
+    if(c.caseId) c.caseId=fix(c.caseId,caseMap);
+    if(c.templateId) c.templateId=fix(c.templateId,tplMap);
+    c.items.forEach(function(i){ if(i.defectId) i.defectId=fix(i.defectId,defectMap); });
+  });
+  d.defects.forEach(function(x){
+    if(x.caseId) x.caseId=fix(x.caseId,caseMap);
+    if(x.checkId) x.checkId=fix(x.checkId,checkMap);
+    if(x.fromCheck) x.fromCheck=fix(x.fromCheck,checkMap);
+    if(x.assignee) x.assignee=fix(x.assignee,workerMap);
+  });
+  ["signboard","qcStaff","qcPlan","progress","deduction"].forEach(function(k){
+    d.pw[k].forEach(function(r){ if(r.caseId) r.caseId=fix(r.caseId,caseMap); });
+  });
+  d.accounts.forEach(function(a){
+    if(a.workerId) a.workerId=fix(a.workerId,workerMap);
+    if(Array.isArray(a.caseIds)) a.caseIds=a.caseIds.map(function(id){return fix(id,caseMap);});
+  });
+  if(d.session) d.session=fix(d.session,accountMap);
+  var newFlow={};
+  Object.keys(d.flow).forEach(function(k){ newFlow[fix(k,caseMap)]=d.flow[k]; });
+  d.flow=newFlow;
+  return d;
+}
+
 var REBAR = [["D10",10,0.617],["D13",13,1.04],["D16",16,1.58],["D19",19,2.25],["D22",22,3.04],["D25",25,3.98],["D29",29,5.08],["D32",32,6.39],["D36",36,7.99]];
 
 var FLOW_STAGES = [
@@ -199,22 +352,44 @@ var DEDUCT_CATALOG = [
 ];
 
 function blankDB(){
-  return {v:1,cases:[],schedules:[],workers:[],photos:[],quotes:[],finance:[],daily:[],checks:[],defects:[],
-    plans:[],services:JSON.parse(JSON.stringify(SEED_SERVICES)),
+  return migrateDB({v:1,cases:[],schedules:[],workers:[],photos:[],quotes:[],finance:[],daily:[],checks:[],defects:[],
+    plans:[],services:JSON.parse(JSON.stringify(SEED_SERVICES)),checkTemplates:seedCheckTemplates(),defectSeq:0,
     pw:{signboard:[],qcStaff:[],qcPlan:[],progress:[],deduction:[]},flow:{},
-    accounts:[],session:null,settings:{company:"",apiProvider:"openai",apiKey:"",apiModel:""}};
+    accounts:[],session:null,settings:{company:"",apiProvider:"openai",apiKey:"",apiModel:""}});
 }
 var DB = loadDB();
 function loadDB(){
   try{
     var raw = localStorage.getItem(LS_KEY);
-    if(raw){ var d = JSON.parse(raw); if(d && d.v===1) return d; }
+    if(raw){ var d = JSON.parse(raw); if(d && d.v===1) return migrateDB(d); }
   }catch(e){}
-  if(window.__EMBEDDED_DB__){ try{ return JSON.parse(JSON.stringify(window.__EMBEDDED_DB__)); }catch(e){} }
+  if(window.__EMBEDDED_DB__){ try{ return migrateDB(JSON.parse(JSON.stringify(window.__EMBEDDED_DB__))); }catch(e){} }
   return blankDB();
 }
+/* 依更新時間合併備份：save 時比對快照，只替有變動的紀錄蓋 updatedAt */
+var COLLS=["cases","schedules","workers","photos","quotes","finance","daily","checks","defects","plans","services","accounts","checkTemplates"];
+var PW_COLLS=["signboard","qcStaff","qcPlan","progress","deduction"];
+function collLists(db){
+  var out=COLLS.map(function(k){return db[k]||[];});
+  PW_COLLS.forEach(function(k){ out.push((db.pw&&db.pw[k])||[]); });
+  return out;
+}
+function recordKey(r){ var c=Object.assign({},r); delete c.updatedAt; return JSON.stringify(c); }
+var LAST_SNAPSHOT=null;
+function takeSnapshot(){
+  LAST_SNAPSHOT={};
+  collLists(DB).forEach(function(list){ list.forEach(function(r){ if(r&&r.id) LAST_SNAPSHOT[r.id]=recordKey(r); }); });
+}
+function stampChanged(){
+  if(!LAST_SNAPSHOT){ takeSnapshot(); return; }
+  var now=Date.now();
+  collLists(DB).forEach(function(list){ list.forEach(function(r){
+    if(r&&r.id&&LAST_SNAPSHOT[r.id]!==recordKey(r)) r.updatedAt=now;
+  }); });
+}
 function save(){
-  try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); }
+  stampChanged();
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(DB)); takeSnapshot(); }
   catch(e){ toast("⚠ 瀏覽器儲存空間不足，請先匯出備份並刪除部分照片"); }
 }
 function storageBytes(){ try{ return (localStorage.getItem(LS_KEY)||"").length*2; }catch(e){ return JSON.stringify(DB).length*2; } }
@@ -243,6 +418,13 @@ function me(){ return DB.accounts.find(function(a){return a.id===DB.session && a
 function isAdmin(){ var m=me(); return m && m.role==="admin"; }
 function canEdit(){ var m=me(); return m && m.role!=="viewer"; }
 function canFinance(){ var m=me(); return m && (m.role==="admin"||m.role==="director"); }
+function canManage(){ var m=me(); return m && (m.role==="admin"||m.role==="director"); }
+function canSeeCase(caseId){
+  var m=me(); if(!m) return false;
+  if(m.role==="admin"||m.role==="director") return true;
+  if(!caseId) return m.role!=="viewer";
+  return visibleCases().some(function(c){return c.id===caseId;});
+}
 function visibleCases(){
   var m = me(); if(!m) return [];
   if(m.role==="viewer") return DB.cases.filter(function(c){ return (m.caseIds||[]).indexOf(c.id)>=0; });
@@ -264,7 +446,7 @@ async function hashPw(pw){
 }
 
 /* ---- UI 狀態 ---- */
-var UI = {view:"overview",qcTab:"daily",pwTab:"flow",pwCase:"",caseQ:"",schedFilter:"all",photoCat:"all",
+var UI = {view:"overview",qcTab:"daily",pwTab:"flow",pwCase:"",caseQ:"",schedFilter:"all",photoCat:"all",checkDisc:"全部",checkCase:"",
   calc:{},quoteDraft:null,deductDraft:null,signDraft:null,aiOut:"",aiTpl:"progress",planOpen:""};
 var formHandler = null, sureHandler = null;
 function toast(msg){
@@ -316,7 +498,7 @@ function workerOpts(includeEmpty){
   return includeEmpty ? [["","（未指派）"]].concat(o) : o;
 }
 function statusTag(s){
-  var map={"進行中":"blue","未開始":"gray","已完成":"green","已結案":"green","待改善":"red","改善中":"amber","逾期":"red","已打卡":"green","已回報":"green","待審":"amber","核定":"green","退回":"red","登錄中":"green","已解除":"gray","草稿":"gray","已送出":"blue","已核准":"green","暫停":"amber"};
+  var map={"進行中":"blue","未開始":"gray","已完成":"green","已結案":"green","待改善":"red","改善中":"amber","逾期":"red","有不合格":"red","待確認":"amber","已打卡":"green","已回報":"green","待審":"amber","核定":"green","退回":"red","登錄中":"green","已解除":"gray","草稿":"gray","已送出":"blue","已核准":"green","暫停":"amber"};
   return '<span class="tag '+(map[s]||"gray")+'">'+esc(s)+'</span>';
 }
 function printHTML(title, body){
@@ -390,7 +572,7 @@ function render(){
   var groups={}, order=[];
   NAV.forEach(function(n){ if(n[0]==="finance"||n[0]==="quotes"){ if(!canFinance()) return; }
     var g=n[3]||"工作台"; if(!groups[g]){groups[g]=[];order.push(g);} groups[g].push(n); });
-  var side = '<aside class="side"><div class="brand"><div class="mark">工</div><div><b>工程工地管理</b><span>公版・本機儲存</span></div></div>'+
+  var side = '<aside class="side"><div class="brand"><div class="mark">工</div><div><b>工程工地管理</b><span>公版・本機儲存 '+APP_VERSION+'</span></div></div>'+
     order.map(function(g){ return '<div class="navgroup">'+g+'</div>'+groups[g].map(function(n){
       return '<button class="navbtn'+(UI.view===n[0]?" on":"")+'" onclick="go(\''+n[0]+'\')"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
     }).join(""); }).join("")+
@@ -427,7 +609,7 @@ function openDefects(){
   var m=me();
   return DB.defects.filter(function(d){
     if(d.status==="已結案") return false;
-    if(m.role==="viewer" && (m.caseIds||[]).indexOf(d.caseId)<0) return false;
+    if(!canSeeCase(d.caseId)) return false;
     return true;
   }).sort(function(a,b){
     var ao=a.due&&a.due<today()?0:1, bo=b.due&&b.due<today()?0:1;
@@ -443,6 +625,106 @@ function setFlow(caseId, stepId, val){
   if(!caseId) return;
   if(!DB.flow[caseId]) DB.flow[caseId]={};
   DB.flow[caseId][stepId]=!!val; save();
+}
+
+
+/* ================= 自主檢查（四分類）核心 ================= */
+function visibleChecks(caseId){
+  return DB.checks.filter(function(c){
+    if(caseId && c.caseId!==caseId) return false;
+    return canSeeCase(c.caseId);
+  });
+}
+function defectSourceKey(checkId,itemName){ return "insp:"+checkId+":"+String(itemName||"").trim(); }
+function defectForCheckItem(check,item){
+  var key=defectSourceKey(check.id,item.item);
+  return DB.defects.find(function(d){
+    return d.status!=="作廢" && (d.sourceKey===key
+      || (d.checkId===check.id && d.itemName===item.item)
+      || (item.defectId && d.id===item.defectId)
+      || (!d.sourceKey && d.fromCheck===check.id && d.title.indexOf(item.item)>=0));
+  });
+}
+function checkDerived(c){
+  var items=c.items||[];
+  var filled=items.filter(function(i){return ["合格","不合格","不適用"].indexOf(i.result)>=0;}).length;
+  var fails=items.filter(function(i){return i.result==="不合格";});
+  var failOpen=fails.filter(function(i){
+    var d=defectForCheckItem(c,i);
+    return !d || ["已結案","作廢"].indexOf(d.status)<0;
+  }).length;
+  var overdue=DB.defects.filter(function(d){
+    return (d.checkId===c.id||d.fromCheck===c.id) && d.status!=="已結案" && d.status!=="作廢" && d.due && d.due<today();
+  }).length;
+  var state=failOpen>0?"有不合格":(items.length===0||filled===0)?"未開始":filled<items.length?"進行中":"已完成";
+  return {state:state,filled:filled,total:items.length,
+    pct:items.length?Math.round(filled/items.length*100):0,
+    fail:fails.length,failOpen:failOpen,overdue:overdue};
+}
+function disciplineStats(caseId){
+  return DISCIPLINES.concat(["未分類"]).map(function(disc){
+    var recs=visibleChecks(caseId).filter(function(c){return (c.discipline||"未分類")===disc;});
+    var der=recs.map(checkDerived);
+    var defs=DB.defects.filter(function(d){
+      return (d.discipline||"未分類")===disc && (!caseId||d.caseId===caseId) && canSeeCase(d.caseId);
+    });
+    return {discipline:disc,
+      templates:DB.checkTemplates.filter(function(t){return t.discipline===disc;}).length,
+      records:recs.length,
+      notStarted:der.filter(function(x){return x.state==="未開始";}).length,
+      inProgress:der.filter(function(x){return x.state==="進行中";}).length,
+      done:der.filter(function(x){return x.state==="已完成";}).length,
+      failOpen:der.reduce(function(s2,x){return s2+x.failOpen;},0),
+      overdue:defs.filter(function(d){return d.status!=="已結案"&&d.status!=="作廢"&&d.due&&d.due<today();}).length};
+  });
+}
+function discStatsHTML(caseId,clickable){
+  return '<div class="discgrid">'+disciplineStats(caseId).map(function(st){
+    var on=clickable&&UI.checkDisc===st.discipline;
+    var inner='<b>'+esc(st.discipline)+'</b><div class="nums">範本 '+st.templates+'・紀錄 '+st.records+'<br>'+
+      '未開始 '+st.notStarted+'・進行中 '+st.inProgress+'・已完成 '+st.done+'<br>'+
+      (st.failOpen?'<span class="bad">不合格 '+st.failOpen+'</span>':'不合格 0')+'・'+
+      (st.overdue?'<span class="bad">逾期未改善 '+st.overdue+'</span>':'逾期 0')+'</div>';
+    return clickable
+      ? '<button type="button" class="disc'+(on?" on":"")+'" onclick="UI.checkDisc=\''+st.discipline+'\';render()">'+inner+'</button>'
+      : '<div class="disc">'+inner+'</div>';
+  }).join("")+'</div>';
+}
+function pinnedChecks(caseId){
+  return visibleChecks(caseId).map(function(c){return {c:c,d:checkDerived(c)};})
+    .filter(function(x){return x.d.state!=="已完成";})
+    .sort(function(a,b){
+      var rank=function(x){return x.d.overdue>0?0:x.d.failOpen>0?1:x.d.state==="進行中"?2:3;};
+      if(rank(a)!==rank(b)) return rank(a)-rank(b);
+      return a.c.date<b.c.date?1:-1;
+    });
+}
+function syncFlowForCase(caseId){
+  if(!caseId) return;
+  if(!DB.flow[caseId]) DB.flow[caseId]={};
+  DB.flow[caseId].f31=DB.checks.some(function(c){return c.caseId===caseId;});
+  var defs=DB.defects.filter(function(d){return d.caseId===caseId&&d.status!=="作廢";});
+  DB.flow[caseId].f34=defs.length>0&&defs.every(function(d){return d.status==="已結案";});
+}
+function defectWriteback(d){
+  var c=DB.checks.find(function(x){return x.id===(d.checkId||d.fromCheck);});
+  if(!c) return;
+  c.items.forEach(function(i){
+    if(i.item===d.itemName||i.defectId===d.id||defectSourceKey(c.id,i.item)===d.sourceKey){
+      i.defectId=d.id; i.defectNo=d.no||i.defectNo;
+      i.defectStatus=d.status==="已結案"?"已結案":d.status;
+      if(d.status==="已結案"&&i.note.indexOf("缺失已結案")<0)
+        i.note=(i.note?i.note+"；":"")+"缺失 "+(d.no||"")+" 已結案（"+today()+"）";
+    }
+  });
+}
+function nextDefectNo(){
+  DB.defectSeq=(Number(DB.defectSeq)||0)+1;
+  return "D"+String(DB.defectSeq).padStart(3,"0");
+}
+function addDays(dateStr,n){
+  var d=new Date(dateStr||today()); d.setDate(d.getDate()+n);
+  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
 
 /* ================= 總覽 ================= */
@@ -463,6 +745,19 @@ function vOverview(){
     '<div class="kpi'+(od.length?" alert":"")+'"><div class="n">'+od.length+'</div><div class="t">逾期排程</div></div>'+
     '<div class="kpi'+(odDef.length?" alert":"")+'"><div class="n">'+defs.length+'</div><div class="t">未結案缺失（逾期 '+odDef.length+'）</div></div>'+
     '<div class="kpi"><div class="n">'+todaySched.length+'</div><div class="t">今日排程</div></div></div>';
+  var pinned=pinnedChecks();
+  h+='<div class="card"><h2>自主檢查四分類統計</h2>'+discStatsHTML("",false)+
+    (pinned.length?'<h3 style="margin-top:4px">未完成／不合格／逾期置頂（'+pinned.length+'）</h3>'+
+      pinned.slice(0,6).map(function(x){
+        return '<div class="item'+(x.d.overdue||x.d.failOpen?" overdue":"")+'"><span class="title">'+
+        esc(x.c.discipline||"未分類")+'・'+esc(x.c.templateName||x.c.type)+'</span> '+statusTag(x.d.state)+
+        (x.d.overdue?' '+statusTag("逾期"):"")+
+        '<div class="small muted">'+esc(x.c.date)+'・'+esc(caseName(x.c.caseId))+'・完成率 '+x.d.pct+'%（'+x.d.filled+'/'+x.d.total+'）'+
+        (x.d.failOpen?'・<b style="color:var(--danger)">不合格待改善 '+x.d.failOpen+' 項</b>':"")+'</div>'+
+        '<div class="row" style="margin-top:6px"><button class="btn ghost sm" onclick="UI.qcTab=\'check\';UI.checkDisc=\''+esc(x.c.discipline||"未分類")+'\';go(\'qc\')">前往品管中心</button></div></div>';
+      }).join("")
+      :'<p class="small muted">目前沒有未完成的自主檢查。到「品管中心／自主檢查」依土建、消防、機電、職安衛分類選範本建表。</p>')+
+    '</div>';
   if(od.length||odDef.length){
     h+='<div class="card"><h2>⚠ 逾期置頂</h2>'+
       od.map(function(s){return '<div class="item overdue"><span class="title">'+esc(s.title)+'</span> '+statusTag("逾期")+
@@ -505,12 +800,16 @@ function vCases(){
     '<div class="small">施工進度 <b>'+(Number(c.progress)||0)+'%</b>・品管流程 '+fp.done+'/'+fp.total+
     (c.status==="進行中"&&!preDone?' <span class="tag red">開工前事項未完成</span>':"")+'</div>'+
     '<div class="bar" style="margin:6px 0"><i style="width:'+(Number(c.progress)||0)+'%"></i></div>'+
+    '<div class="small muted" style="margin-top:4px">自檢：'+disciplineStats(c.id).filter(function(st){return st.discipline!=="未分類"||st.records;}).map(function(st){
+        return esc(st.discipline)+' '+st.records+' 筆'+(st.failOpen?'（不合格 '+st.failOpen+'）':"")+(st.overdue?'（逾期 '+st.overdue+'）':"");
+      }).join("・")+'</div>'+
     (c.notes?'<div class="small muted">'+esc(c.notes)+'</div>':"")+
     '<div class="row" style="margin-top:8px">'+
       (canEdit()&&me().role!=="worker"?'<button class="btn ghost sm" onclick="editCase(\''+c.id+'\')">編輯</button>':"")+
       '<button class="btn ghost sm" onclick="UI.pwCase=\''+c.id+'\';UI.pwTab=\'flow\';go(\'pw\')">品管流程</button>'+
+      '<button class="btn ghost sm" onclick="UI.qcTab=\'check\';UI.checkCase=\''+c.id+'\';UI.checkDisc=\'全部\';go(\'qc\')">自主檢查</button>'+
       '<button class="btn ghost sm" onclick="caseReport(\''+c.id+'\')">列印報告</button>'+
-      (canEdit()&&me().role!=="worker"?'<button class="btn danger sm" onclick="delItem(\'cases\',\''+c.id+'\',\''+esc(c.name).replace(/'/g,"")+'\')">刪除</button>':"")+
+      (canEdit()&&me().role!=="worker"?'<button class="btn danger sm" onclick="delItem(\'cases\',\''+c.id+'\',\''+'這筆紀錄'+'\')">刪除</button>':"")+
     '</div></div>';
   }).join("");
 }
@@ -541,8 +840,11 @@ function caseReport(id){
     "<tr><th>地址</th><td>"+esc(c.address)+"</td><th>狀態／進度</th><td>"+esc(c.status)+"／"+(Number(c.progress)||0)+"%</td></tr>"+
     "<tr><th>施工廠商</th><td>"+esc(c.contractor)+"</td><th>監造單位</th><td>"+esc(c.supervisor)+"</td></tr></table>"+
     "<h3>排程（"+sched.length+"）</h3>"+(sched.map(function(s){return "<p>"+esc(s.date)+" "+esc(s.title)+"（"+esc(workerName(s.workerId))+"）"+esc(s.status)+"</p>";}).join("")||"<p>無</p>")+
+    "<h3>自主檢查（"+DB.checks.filter(function(x){return x.caseId===id;}).length+"）</h3>"+
+    (DB.checks.filter(function(x){return x.caseId===id;}).map(function(x){var dv=checkDerived(x);
+      return "<p>"+esc(x.date)+" "+esc(x.discipline||"未分類")+"・"+esc(x.templateName||x.type)+"（"+dv.state+"，完成率 "+dv.pct+"%）</p>";}).join("")||"<p>無</p>")+
     "<h3>缺失（"+defs.length+"）</h3>"+(defs.map(function(d){return "<p>"+esc(d.title)+"（"+esc(d.status)+"，期限 "+esc(d.due||"—")+"）</p>";}).join("")||"<p>無</p>")+
-    "<h3>施工照片（"+photos.length+"）</h3>"+photos.map(function(p){return '<p><img src="'+p.img+'" style="max-width:320px"><br>'+esc(p.date)+" "+esc(p.category)+" "+esc(p.caption)+"</p>";}).join(""));
+    "<h3>施工照片（"+photos.length+"）</h3>"+photos.map(function(p){return '<p><img src="'+safeImg(p.img)+'" style="max-width:320px"><br>'+esc(p.date)+" "+esc(p.category)+" "+esc(p.caption)+"</p>";}).join(""));
 }
 
 /* ================= 排程派工 ================= */
@@ -558,7 +860,7 @@ function schedItem(s){
     (canEdit()&&s.checkIn&&!s.checkOut?'<button class="btn ghost sm" onclick="checkOut(\''+s.id+'\')">打卡離場</button>':"")+
     (canEdit()?'<button class="btn ghost sm" onclick="reportSched(\''+s.id+'\')">回報進度</button>':"")+
     (canEdit()&&me().role!=="worker"?'<button class="btn ghost sm" onclick="editSchedule(\''+s.id+'\')">編輯</button>'+
-      '<button class="btn danger sm" onclick="delItem(\'schedules\',\''+s.id+'\',\''+esc(s.title).replace(/'/g,"")+'\')">刪除</button>':"")+
+      '<button class="btn danger sm" onclick="delItem(\'schedules\',\''+s.id+'\',\''+'這筆紀錄'+'\')">刪除</button>':"")+
     '</div></div>';
 }
 function vSchedules(){
@@ -614,7 +916,7 @@ function vWorkers(){
       '<td data-l="工種">'+esc(w.trade)+'</td><td data-l="電話">'+(w.phone?'<a href="tel:'+esc(w.phone)+'">'+esc(w.phone)+'</a>':"—")+'</td>'+
       (canFinance()?'<td data-l="日薪" class="num">'+money(w.wage)+'</td>':"")+
       '<td data-l="今日排程">'+t+' 件</td><td>'+
-      (canEdit()&&me().role!=="worker"?'<button class="btn ghost sm" onclick="editWorker(\''+w.id+'\')">編輯</button> <button class="btn danger sm" onclick="delItem(\'workers\',\''+w.id+'\',\''+esc(w.name).replace(/'/g,"")+'\')">刪除</button>':"")+
+      (canEdit()&&me().role!=="worker"?'<button class="btn ghost sm" onclick="editWorker(\''+w.id+'\')">編輯</button> <button class="btn danger sm" onclick="delItem(\'workers\',\''+w.id+'\',\''+'這筆紀錄'+'\')">刪除</button>':"")+
       '</td></tr>';
     }).join("")+'</tbody></table></div>';
 }
@@ -635,7 +937,7 @@ var PHOTO_CATS=["施工前","施工中","施工後","缺失","材料","其他"];
 function vPhotos(){
   var mb=(storageBytes()/1048576).toFixed(2);
   var list=DB.photos.filter(function(p){
-    if(me().role==="viewer"&&(me().caseIds||[]).indexOf(p.caseId)<0) return false;
+    if(!canSeeCase(p.caseId)) return false;
     return UI.photoCat==="all"||p.category===UI.photoCat;
   }).slice().sort(function(a,b){return a.date<b.date?1:-1;});
   var h=pageHead("施工照片","上傳自動壓縮存本機瀏覽器（目前資料約 "+mb+" MB，瀏覽器上限約 5 MB）",
@@ -646,7 +948,7 @@ function vPhotos(){
     return '<button class="'+(UI.photoCat===t[0]?"on":"")+'" onclick="UI.photoCat=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join("")+'</div>';
   if(!list.length) return h+'<div class="empty">尚無照片，點「上傳照片」新增（可多選）</div>';
   return h+'<div class="photogrid">'+list.map(function(p){
-    return '<div class="photo"><img src="'+p.img+'" alt="'+esc(p.caption||p.category)+'"><div class="cap">'+
+    return '<div class="photo"><img src="'+safeImg(p.img)+'" alt="'+esc(p.caption||p.category)+'"><div class="cap">'+
     '<span class="tag amber">'+esc(p.category)+'</span> <span class="muted">'+esc(p.date)+'</span>'+
     '<div>'+esc(caseName(p.caseId))+'</div>'+(p.caption?'<div class="muted">'+esc(p.caption)+'</div>':"")+
     (canEdit()?'<div class="row" style="margin-top:6px"><button class="btn ghost sm" onclick="editPhoto(\''+p.id+'\')">編輯</button>'+
@@ -675,7 +977,7 @@ function uploadPhotos(input){
 function editPhoto(id){
   var p=DB.photos.find(function(x){return x.id===id;});
   openForm("編輯照片",
-    '<img src="'+p.img+'" style="width:100%;border-radius:12px;margin-bottom:12px" alt="">'+
+    '<img src="'+safeImg(p.img)+'" style="width:100%;border-radius:12px;margin-bottom:12px" alt="">'+
     '<div class="frow">'+fld("分類",sel("category",PHOTO_CATS,p.category))+fld("日期",inp("date",p.date,"date"))+'</div>'+
     fld("案件",sel("caseId",caseOpts(true),p.caseId))+
     fld("說明",inp("caption",p.caption)),
@@ -684,7 +986,7 @@ function editPhoto(id){
 function photoReport(){
   var list=DB.photos.slice().sort(function(a,b){return a.date<b.date?-1:1;});
   printHTML("施工照片報告", list.length?list.map(function(p){
-    return '<div style="page-break-inside:avoid;margin-bottom:16px"><img src="'+p.img+'" style="max-width:480px"><p>'+
+    return '<div style="page-break-inside:avoid;margin-bottom:16px"><img src="'+safeImg(p.img)+'" style="max-width:480px"><p>'+
       esc(p.date)+"・"+esc(p.category)+"・"+esc(caseName(p.caseId))+(p.caption?"・"+esc(p.caption):"")+"</p></div>";
   }).join(""):"<p>尚無照片</p>");
 }
@@ -703,7 +1005,7 @@ function vQuotes(){
     '<div class="row" style="margin-bottom:10px"><button class="btn ghost sm" onclick="editService()">＋ 新增服務</button></div>'+
     '<table class="resp"><thead><tr><th>服務</th><th>單位</th><th class="num">單價</th><th></th></tr></thead><tbody>'+
     DB.services.map(function(s){return '<tr><td data-l="服務">'+esc(s.name)+'</td><td data-l="單位">'+esc(s.unit)+'</td><td data-l="單價" class="num">'+money(s.price)+'</td>'+
-      '<td><button class="btn ghost sm" onclick="editService(\''+s.id+'\')">編輯</button> <button class="btn danger sm" onclick="delItem(\'services\',\''+s.id+'\',\''+esc(s.name).replace(/'/g,"")+'\')">刪除</button></td></tr>';}).join("")+
+      '<td><button class="btn ghost sm" onclick="editService(\''+s.id+'\')">編輯</button> <button class="btn danger sm" onclick="delItem(\'services\',\''+s.id+'\',\''+'這筆紀錄'+'\')">刪除</button></td></tr>';}).join("")+
     '</tbody></table></div>';
   if(!DB.quotes.length) return h+'<div class="empty">尚無報價單</div>';
   return h+DB.quotes.slice().reverse().map(function(q){
@@ -713,7 +1015,7 @@ function vQuotes(){
     '<div style="margin:6px 0">小計 '+money(t.sub)+(t.disc?"・折扣 −"+money(t.disc):"")+(t.tax?"・稅額 "+money(t.tax):"")+'・<b>總計 '+money(t.total)+'</b></div>'+
     '<div class="row"><button class="btn ghost sm" onclick="editQuote(\''+q.id+'\')">編輯</button>'+
     '<button class="btn ghost sm" onclick="printQuote(\''+q.id+'\')">列印報價單</button>'+
-    '<button class="btn danger sm" onclick="delItem(\'quotes\',\''+q.id+'\',\''+esc(q.title).replace(/'/g,"")+'\')">刪除</button></div></div>';
+    '<button class="btn danger sm" onclick="delItem(\'quotes\',\''+q.id+'\',\''+'這筆紀錄'+'\')">刪除</button></div></div>';
   }).join("");
 }
 function editService(id){
@@ -820,7 +1122,7 @@ function vFinance(){
       '<td data-l="項目">'+esc(f.title)+(f.notes?'<div class="tiny muted">'+esc(f.notes)+'</div>':"")+'</td>'+
       '<td data-l="案件">'+esc(caseName(f.caseId))+'</td>'+
       '<td data-l="金額" class="num" style="color:'+(f.type==="收入"?"var(--ok)":"var(--danger)")+'">'+(f.type==="收入"?"+":"−")+money(f.amount)+'</td>'+
-      '<td><button class="btn ghost sm" onclick="editFinance(\''+f.id+'\')">編輯</button> <button class="btn danger sm" onclick="delItem(\'finance\',\''+f.id+'\',\''+esc(f.title).replace(/'/g,"")+'\')">刪除</button></td></tr>';
+      '<td><button class="btn ghost sm" onclick="editFinance(\''+f.id+'\')">編輯</button> <button class="btn danger sm" onclick="delItem(\'finance\',\''+f.id+'\',\''+'這筆紀錄'+'\')">刪除</button></td></tr>';
     }).join("")+'</tbody></table></div>';
 }
 function editFinance(id){
@@ -891,7 +1193,7 @@ function vQC(){
   return h+qcProgress();
 }
 function qcDaily(){
-  var list=DB.daily.slice().sort(function(a,b){return a.date<b.date?1:-1;});
+  var list=DB.daily.filter(function(d){return canSeeCase(d.caseId);}).slice().sort(function(a,b){return a.date<b.date?1:-1;});
   var h='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editDaily()">＋ 新增每日紀錄</button>':"")+
     '<button class="btn ghost" onclick="dailyReport()">列印紀錄</button></div>';
   if(!list.length) return h+'<div class="empty">尚無每日紀錄</div>';
@@ -925,106 +1227,416 @@ function dailyReport(){
   }).join("")||"<p>尚無紀錄</p>");
 }
 function qcCheck(){
-  var h='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editCheck()">＋ 新增自主檢查</button>':"")+'</div>'+
-    '<p class="small muted">六類範本：'+Object.keys(QC_TEMPLATES).join("、")+'。不合格項目可一鍵轉為缺失追蹤。</p>';
-  if(!DB.checks.length) return h+'<div class="empty">尚無自主檢查紀錄</div>';
-  return h+DB.checks.slice().reverse().map(function(c){
-    var fails=c.items.filter(function(i){return i.result==="不合格";});
-    return '<div class="item"><div class="row between"><span class="title">'+esc(c.type)+'自主檢查</span>'+
-    (fails.length?'<span class="tag red">不合格 '+fails.length+' 項</span>':'<span class="tag green">全數合格</span>')+'</div>'+
-    '<div class="small muted">'+esc(c.date)+'・'+esc(caseName(c.caseId))+'・檢查人：'+esc(c.inspector||"—")+'</div>'+
-    '<div style="margin-top:8px">'+c.items.map(function(i){
-      return '<div class="small">'+(i.result==="合格"?"✓":i.result==="不合格"?"✗":"—")+' '+esc(i.name)+
-      ' <span class="tag '+(i.result==="合格"?"green":i.result==="不合格"?"red":"gray")+'">'+esc(i.result)+'</span></div>';
-    }).join("")+'</div>'+
-    '<div class="row" style="margin-top:8px">'+
-    (canEdit()&&fails.length?'<button class="btn danger sm" onclick="checkToDefect(\''+c.id+'\')">不合格轉缺失</button>':"")+
-    (canEdit()?'<button class="btn ghost sm" onclick="editCheck(\''+c.id+'\')">編輯</button>'+
-    '<button class="btn danger sm" onclick="delItem(\'checks\',\''+c.id+'\',\'自主檢查\')">刪除</button>':"")+'</div></div>';
+  var disc=UI.checkDisc||"全部";
+  var h='<p class="small muted">先選分類，再選範本綁定案件建表；標準以核定圖說、施工規範、品質計畫或職業安全衛生計畫為準。照片與簽名只存本機瀏覽器。</p>';
+  h+=discStatsHTML(UI.checkCase||"",true);
+  h+='<div class="tabs" role="tablist" aria-label="自檢分類">'+DISC_FILTERS.map(function(d){
+    return '<button class="'+(disc===d?"on":"")+'" onclick="UI.checkDisc=\''+d+'\';render()">'+d+'</button>';
+  }).join("")+'</div>';
+  if(UI.checkCase){
+    h+='<div class="notice blue">目前只看案件「'+esc(caseName(UI.checkCase))+'」的檢查紀錄。'+
+      '<button class="btn ghost sm" style="margin-left:8px" onclick="UI.checkCase=\'\';render()">顯示全部案件</button></div>';
+  }
+  /* 範本區 */
+  var tpls=DB.checkTemplates.filter(function(t){return disc==="全部"||t.discipline===disc;});
+  h+='<div class="card"><div class="row between"><h2 style="margin:0">檢查範本（'+tpls.length+'）</h2>'+
+    (canManage()?'<button class="btn ghost sm" onclick="editTemplate()">＋ 新增範本</button>':"")+'</div>'+
+    '<p class="small muted">土建 10・消防 9・機電 10・職安衛 13 張預載範本，可編輯、複製、刪除（主任以上）。</p>';
+  if(!tpls.length) h+='<div class="empty">此分類尚無範本</div>';
+  else h+=tpls.map(function(t){
+    return '<div class="item"><div class="row between"><span class="title">'+esc(t.name)+'</span>'+
+      '<span class="tag blue">'+esc(t.discipline)+'</span></div>'+
+      '<div class="small muted">檢查時機：'+esc(t.timing||"—")+'・'+(t.items||[]).length+' 個項目</div>'+
+      '<div class="row" style="margin-top:8px">'+
+      (canEdit()?'<button class="btn sm" onclick="newCheckFromTemplate(\''+t.id+'\')">用此範本建表</button>':"")+
+      (canManage()?'<button class="btn ghost sm" onclick="editTemplate(\''+t.id+'\')">編輯範本</button>'+
+        '<button class="btn ghost sm" onclick="copyTemplate(\''+t.id+'\')">複製</button>'+
+        '<button class="btn danger sm" onclick="delTemplate(\''+t.id+'\')">刪除</button>':"")+
+      '</div></div>';
   }).join("");
+  h+='</div>';
+  /* 紀錄區：逾期／不合格／未完成置頂 */
+  var recs=pinnedChecks(UI.checkCase||"")
+    .concat(visibleChecks(UI.checkCase||"").filter(function(c){return checkDerived(c).state==="已完成";})
+      .map(function(c){return {c:c,d:checkDerived(c)};})
+      .sort(function(a,b){return a.c.date<b.c.date?1:-1;}))
+    .filter(function(x){return disc==="全部"||(x.c.discipline||"未分類")===disc;});
+  h+='<div class="row between" style="margin:4px 0 10px"><h2 style="margin:0;font-size:16.5px">檢查紀錄（'+recs.length+'）</h2>'+
+    '<span class="small muted">未完成、不合格與逾期置頂</span></div>';
+  if(!recs.length) return h+'<div class="empty">此分類尚無檢查紀錄，選上方範本「用此範本建表」開始</div>';
+  return h+recs.map(function(x){
+    var c=x.c,d=x.d;
+    var unconverted=c.items.filter(function(i){return i.result==="不合格"&&!defectForCheckItem(c,i);}).length;
+    return '<div class="item'+(d.overdue||d.failOpen?" overdue":"")+'">'+
+      '<div class="row between"><span class="title">'+esc(c.templateName||c.type)+'</span>'+
+      '<span>'+statusTag(d.state)+(d.overdue?' '+statusTag("逾期"):"")+'</span></div>'+
+      '<div class="small muted"><span class="tag blue">'+esc(c.discipline||"未分類")+'</span> '+
+      esc(c.date)+'・'+esc(caseName(c.caseId))+(c.location?'・'+esc(c.location):"")+
+      '・檢查人：'+esc(c.inspector||"—")+(c.contractor?'・施工單位：'+esc(c.contractor):"")+'</div>'+
+      '<div class="small" style="margin-top:6px">完成率 <b>'+d.pct+'%</b>（已填 '+d.filled+'/'+d.total+'）'+
+      (d.fail?'・不合格 '+d.fail+' 項（待改善 '+d.failOpen+'）':"")+'</div>'+
+      '<div class="bar" style="margin:6px 0"><i style="width:'+d.pct+'%"></i></div>'+
+      '<div>'+c.items.map(function(i){
+        var df=i.result==="不合格"?defectForCheckItem(c,i):null;
+        return '<div class="small">'+(i.result==="合格"?"✓":i.result==="不合格"?"✗":i.result==="不適用"?"—":"○")+' '+
+        esc(i.item)+' <span class="tag '+(i.result==="合格"?"green":i.result==="不合格"?"red":i.result==="不適用"?"gray":"amber")+'">'+esc(i.result)+'</span>'+
+        (i.measured?' <span class="muted">實測：'+esc(i.measured)+'</span>':"")+
+        (df?' <span class="muted">缺失 '+esc(df.no||"")+'（'+esc(df.status)+'）</span>':"")+'</div>';
+      }).join("")+'</div>'+
+      '<div class="row" style="margin-top:10px">'+
+      (canEdit()&&unconverted?'<button class="btn danger sm" onclick="checkToDefect(\''+c.id+'\')">不合格轉缺失（'+unconverted+'）</button>':"")+
+      (canEdit()?'<button class="btn ghost sm" onclick="editCheck(\''+c.id+'\')">編輯／填寫</button>':
+        '<button class="btn ghost sm" onclick="printCheck(\''+c.id+'\')">檢視／列印</button>')+
+      (canEdit()?'<button class="btn ghost sm" onclick="printCheck(\''+c.id+'\')">列印</button>':"")+
+      (canManage()?'<label class="small muted">重新分類 <select style="width:auto;min-height:34px;padding:4px 8px" onchange="reclassifyCheck(\''+c.id+'\',this.value)">'+
+        DISCIPLINES.concat(["未分類"]).map(function(dd){
+          return '<option'+(dd===(c.discipline||"未分類")?" selected":"")+'>'+dd+'</option>';}).join("")+
+        '</select></label>':"")+
+      (canManage()?'<button class="btn danger sm" onclick="delCheck(\''+c.id+'\')">刪除</button>':"")+
+      '</div></div>';
+  }).join("");
+}
+function reclassifyCheck(id,disc){
+  var c=DB.checks.find(function(x){return x.id===id;}); if(!c) return;
+  c.discipline=disc;
+  DB.defects.forEach(function(d){ if(d.checkId===id||d.fromCheck===id) d.discipline=disc; });
+  save(); render(); toast("已重新分類為「"+disc+"」");
+}
+function delCheck(id){
+  var c=DB.checks.find(function(x){return x.id===id;});
+  askSure("確定刪除這張自主檢查紀錄？已轉出的缺失會保留。",function(){
+    DB.checks=DB.checks.filter(function(x){return x.id!==id;});
+    if(c) syncFlowForCase(c.caseId);
+    save(); render(); toast("檢查紀錄已刪除");
+  });
+}
+/* ---- 範本編輯 ---- */
+var TPL_DRAFT=null;
+function editTemplate(id){
+  var t=DB.checkTemplates.find(function(x){return x.id===id;});
+  TPL_DRAFT=t?JSON.parse(JSON.stringify(t))
+    :{id:"",discipline:(UI.checkDisc!=="全部"&&UI.checkDisc!=="未分類")?UI.checkDisc:"土建",
+      name:"",timing:"施工中／完成",items:[{timing:"施工中",item:"",standard:"",hazard:"",controlMeasure:""}]};
+  openForm(id?"編輯檢查範本":"新增檢查範本",
+    '<div class="frow">'+fld("分類",sel("discipline",DISCIPLINES.concat(["未分類"]),TPL_DRAFT.discipline))+
+    fld("檢查時機",inp("timing",TPL_DRAFT.timing))+'</div>'+
+    fld("範本名稱 *",inp("name",TPL_DRAFT.name,"text","required"))+
+    '<h3>檢查項目</h3><div id="tplItems"></div>'+
+    '<button type="button" class="btn ghost sm" onclick="addTplItem()">＋ 新增項目</button>',
+    function(o){
+      collectTplDraft();
+      if(!o.name.trim()){ toast("請填範本名稱"); return; }
+      var rec={discipline:o.discipline,name:o.name.trim(),timing:o.timing,
+        items:TPL_DRAFT.items.filter(function(i){return i.item.trim();})};
+      if(!rec.items.length){ toast("至少保留一個檢查項目"); return; }
+      if(id) Object.assign(t,rec);
+      else { rec.id=uid(); rec.builtin=false; DB.checkTemplates.push(rec); }
+      save(); closeModal(); render(); toast("範本已儲存");
+    });
+  renderTplItems();
+}
+function renderTplItems(){
+  var box=document.getElementById("tplItems"); if(!box) return;
+  box.innerHTML=TPL_DRAFT.items.map(function(i,idx){
+    return '<div class="ckitem"><div class="row between"><b class="small">項目 '+(idx+1)+'</b>'+
+      '<button type="button" class="btn danger sm" onclick="delTplItem('+idx+')">刪除項目</button></div>'+
+      '<div class="frow">'+fld("檢查時機",inp("ti_timing_"+idx,i.timing))+
+      fld("檢查項目 *",inp("ti_item_"+idx,i.item))+'</div>'+
+      fld("檢查標準",inp("ti_standard_"+idx,i.standard))+
+      '<div class="frow">'+fld("危害因素（職安衛）",inp("ti_hazard_"+idx,i.hazard))+
+      fld("控制措施（職安衛）",inp("ti_control_"+idx,i.controlMeasure))+'</div></div>';
+  }).join("");
+}
+function collectTplDraft(){
+  var f=document.getElementById("modalForm"); if(!f||!TPL_DRAFT) return;
+  TPL_DRAFT.items=TPL_DRAFT.items.map(function(i,idx){
+    var g=function(n){var e=f.elements[n];return e?e.value:"";};
+    return {timing:g("ti_timing_"+idx),item:g("ti_item_"+idx),standard:g("ti_standard_"+idx),
+      hazard:g("ti_hazard_"+idx),controlMeasure:g("ti_control_"+idx)};
+  });
+}
+function addTplItem(){ collectTplDraft();
+  TPL_DRAFT.items.push({timing:"施工中",item:"",standard:"",hazard:"",controlMeasure:""}); renderTplItems(); }
+function delTplItem(idx){ collectTplDraft(); TPL_DRAFT.items.splice(idx,1); renderTplItems(); }
+function copyTemplate(id){
+  var t=DB.checkTemplates.find(function(x){return x.id===id;}); if(!t) return;
+  var c=JSON.parse(JSON.stringify(t)); c.id=uid(); c.name=t.name+"（複本）"; c.builtin=false;
+  DB.checkTemplates.push(c); save(); render(); toast("範本已複製");
+}
+function delTemplate(id){
+  var t=DB.checkTemplates.find(function(x){return x.id===id;});
+  askSure("確定刪除範本「"+(t?t.name:"")+"」？已建立的檢查紀錄不受影響。",function(){
+    DB.checkTemplates=DB.checkTemplates.filter(function(x){return x.id!==id;});
+    save(); render(); toast("範本已刪除");
+  });
+}
+/* ---- 建表／填寫 ---- */
+var CK_DRAFT=null, CK_SIG_DIRTY=false;
+function newCheckFromTemplate(tplId){
+  var t=DB.checkTemplates.find(function(x){return x.id===tplId;}); if(!t) return;
+  var caseId=UI.checkCase||(visibleCases()[0]||{}).id||"";
+  var cs=DB.cases.find(function(x){return x.id===caseId;});
+  CK_DRAFT={id:"",discipline:t.discipline,templateId:t.id,templateName:t.name,type:t.name,
+    date:today(),inspector:me()?me().name:"",caseId:caseId,
+    contractor:cs?(cs.contractor||""):"",location:"",signature:"",
+    items:(t.items||[]).map(function(i){
+      var n=normalizeCheckItem(i); n.result="待確認"; return n; })};
+  openCheckForm("新增自主檢查："+t.discipline+"／"+t.name);
 }
 function editCheck(id){
-  var c=DB.checks.find(function(x){return x.id===id;});
-  var type=c?c.type:"混凝土工程";
-  var items=c?c.items:QC_TEMPLATES[type].map(function(n){return {name:n,result:"合格"};});
-  openForm(id?"編輯自主檢查":"新增自主檢查",
-    fld("檢查類別",'<select id="ckType" onchange="checkTypeChange(this.value)">'+Object.keys(QC_TEMPLATES).map(function(t){
-      return '<option'+(t===type?" selected":"")+'>'+t+'</option>';}).join("")+'</select>')+
-    '<div class="frow">'+fld("日期",inp("date",c?c.date:today(),"date"))+fld("檢查人",inp("inspector",c?c.inspector:""))+'</div>'+
-    fld("案件",sel("caseId",caseOpts(true),c?c.caseId:""))+
-    '<div id="ckItems">'+items.map(function(i,idx){
-      return '<div class="row between" style="border-bottom:1px solid var(--line);padding:7px 0"><span class="small">'+esc(i.name)+'</span>'+
-      '<select name="res_'+idx+'" style="width:118px">'+["合格","不合格","不適用"].map(function(r){
-        return '<option'+(r===i.result?" selected":"")+'>'+r+'</option>';}).join("")+'</select></div>';
-    }).join("")+'</div>',
-    function(o){
-      var t=document.getElementById("ckType").value;
-      var names=(c&&c.type===t)?c.items.map(function(i){return i.name;}):QC_TEMPLATES[t];
-      var rec={type:t,date:o.date,inspector:o.inspector,caseId:o.caseId,
-        items:names.map(function(n,idx){return {name:n,result:o["res_"+idx]||"合格"};})};
-      if(id) Object.assign(c,rec); else { rec.id=uid(); DB.checks.push(rec); }
-      save(); closeModal(); render(); toast("自主檢查已儲存");
-    });
-  window.__ckEditId=id||"";
+  var c=DB.checks.find(function(x){return x.id===id;}); if(!c) return;
+  CK_DRAFT=JSON.parse(JSON.stringify(c));
+  CK_DRAFT.items=CK_DRAFT.items.map(normalizeCheckItem);
+  openCheckForm("編輯自主檢查："+(c.templateName||c.type));
 }
-function checkTypeChange(t){
-  var id=window.__ckEditId;
-  var c=DB.checks.find(function(x){return x.id===id;});
-  if(c) c.type=t;
-  var box=document.getElementById("ckItems");
-  box.innerHTML=QC_TEMPLATES[t].map(function(n,idx){
-    return '<div class="row between" style="border-bottom:1px solid var(--line);padding:7px 0"><span class="small">'+esc(n)+'</span>'+
-    '<select name="res_'+idx+'" style="width:118px"><option>合格</option><option>不合格</option><option>不適用</option></select></div>';
+function openCheckForm(title){
+  CK_SIG_DIRTY=false;
+  var d=CK_DRAFT;
+  openForm(title,
+    '<div class="frow">'+fld("分類",sel("discipline",DISCIPLINES.concat(["未分類"]),d.discipline))+
+    fld("範本／檢查名稱",inp("templateName",d.templateName))+'</div>'+
+    fld("綁定案件",'<select name="caseId" onchange="checkCaseChange(this)">'+
+      caseOpts(true).map(function(o){
+        return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(d.caseId)?" selected":"")+'>'+esc(o[1])+'</option>';
+      }).join("")+'</select>')+
+    '<div class="frow">'+fld("施工單位",inp("contractor",d.contractor))+
+    fld("檢查位置",inp("location",d.location,"text",'placeholder="例如：3F 柱牆 C3"'))+'</div>'+
+    '<div class="frow">'+fld("檢查日期",inp("date",d.date,"date"))+
+    fld("檢查人",inp("inspector",d.inspector))+'</div>'+
+    '<h3>逐項檢查</h3><div id="ckItems"></div>'+
+    '<button type="button" class="btn ghost sm" onclick="addCheckItem()">＋ 新增檢查項目</button>'+
+    '<h3 style="margin-top:18px">檢查人簽名</h3>'+
+    (d.signature?'<p class="small muted">已有簽名（在下方重新簽寫會取代）</p><img src="'+safeImg(d.signature)+'" alt="既有簽名" style="max-width:280px;border:1px solid var(--line);border-radius:8px;background:#fff">':"")+
+    '<canvas id="sigPad" class="sigpad" width="640" height="140" aria-label="手寫簽名區"></canvas>'+
+    '<div class="row" style="margin-top:8px"><button type="button" class="btn ghost sm" onclick="clearSignature()">清除簽名</button>'+
+    '<span class="small muted">用滑鼠或手指簽寫；照片與簽名只存本機瀏覽器。</span></div>',
+    function(o){
+      collectCheckDraft();
+      var rec=Object.assign({},CK_DRAFT,{
+        discipline:o.discipline,templateName:o.templateName.trim()||CK_DRAFT.templateName,
+        type:o.templateName.trim()||CK_DRAFT.templateName,
+        caseId:o.caseId,contractor:o.contractor,location:o.location,
+        date:o.date||today(),inspector:o.inspector});
+      rec.items=CK_DRAFT.items.filter(function(i){return i.item.trim();});
+      if(!rec.items.length){ toast("至少保留一個檢查項目"); return; }
+      if(CK_SIG_DIRTY){
+        var cv=document.getElementById("sigPad");
+        if(cv) rec.signature=cv.toDataURL("image/png");
+      }
+      if(rec.id){
+        var old=DB.checks.find(function(x){return x.id===rec.id;});
+        var oldCase=old?old.caseId:"";
+        if(old) Object.assign(old,rec);
+        syncFlowForCase(oldCase); syncFlowForCase(rec.caseId);
+      }else{
+        rec.id=uid(); rec.createdAt=Date.now(); DB.checks.push(rec);
+        syncFlowForCase(rec.caseId);
+      }
+      save(); closeModal(); render();
+      var dv=checkDerived(rec);
+      toast("自主檢查已儲存（"+dv.state+"，完成率 "+dv.pct+"%）");
+    },"儲存檢查表");
+  renderCheckItems();
+  setTimeout(initSignPad,30);
+}
+function checkCaseChange(selEl){
+  var cs=DB.cases.find(function(x){return x.id===selEl.value;});
+  var f=document.getElementById("modalForm");
+  if(cs&&f&&f.elements.contractor&&!f.elements.contractor.value)
+    f.elements.contractor.value=cs.contractor||"";
+}
+function renderCheckItems(){
+  var box=document.getElementById("ckItems"); if(!box||!CK_DRAFT) return;
+  var safety=CK_DRAFT.discipline==="職安衛";
+  box.innerHTML=CK_DRAFT.items.map(function(i,idx){
+    return '<div class="ckitem'+(i.result==="不合格"?" fail":"")+'">'+
+      '<div class="row between"><b class="small">項目 '+(idx+1)+(i.timing?'・'+esc(i.timing):"")+'</b>'+
+      '<button type="button" class="btn danger sm" onclick="delCheckItem('+idx+')">刪除項目</button></div>'+
+      fld("檢查項目",inp("ci_item_"+idx,i.item))+
+      '<div class="frow">'+fld("檢查時機",inp("ci_timing_"+idx,i.timing))+
+      fld("結果",sel("ci_result_"+idx,["待確認","合格","不合格","不適用"],i.result))+'</div>'+
+      fld("檢查標準",inp("ci_standard_"+idx,i.standard))+
+      (safety||i.hazard||i.controlMeasure
+        ? '<div class="frow">'+fld("危害因素",inp("ci_hazard_"+idx,i.hazard))+
+          fld("控制措施",inp("ci_control_"+idx,i.controlMeasure))+'</div>'
+        : '<input type="hidden" name="ci_hazard_'+idx+'" value="'+esc(i.hazard)+'">'+
+          '<input type="hidden" name="ci_control_'+idx+'" value="'+esc(i.controlMeasure)+'">')+
+      '<div class="frow">'+fld("設計值",inp("ci_design_"+idx,i.design,"text",'placeholder="依圖說填寫"'))+
+      fld("實測值",inp("ci_measured_"+idx,i.measured,"text",'placeholder="現場量測值"'))+'</div>'+
+      '<div class="frow">'+fld("負責人（不合格改善）",inp("ci_owner_"+idx,i.owner))+
+      fld("改善期限",inp("ci_due_"+idx,i.due,"date"))+'</div>'+
+      fld("備註",inp("ci_note_"+idx,i.note))+
+      '<div class="row">'+(i.photo?'<img class="thumb" src="'+safeImg(i.photo)+'" alt="檢查照片">':"")+
+      '<label class="btn ghost sm" style="cursor:pointer">'+(i.photo?"更換照片":"＋ 逐項照片")+
+      '<input type="file" accept="image/*" style="display:none" onchange="checkItemPhoto(this,'+idx+')"></label>'+
+      (i.photo?'<button type="button" class="btn danger sm" onclick="removeCheckPhoto('+idx+')">移除照片</button>':"")+
+      (i.defectNo?'<span class="small muted">已轉缺失 '+esc(i.defectNo)+'（'+esc(i.defectStatus||"")+'）</span>':"")+
+      '</div></div>';
   }).join("");
 }
-function checkToDefect(id){
-  var c=DB.checks.find(function(x){return x.id===id;});
-  var fails=c.items.filter(function(i){return i.result==="不合格";});
-  fails.forEach(function(i){
-    DB.defects.push({id:uid(),title:c.type+"："+i.name,caseId:c.caseId,severity:"一般",
-      due:"",status:"待改善",assignee:"",desc:"自主檢查不合格（"+c.date+"）",fromCheck:id});
+function collectCheckDraft(){
+  var f=document.getElementById("modalForm"); if(!f||!CK_DRAFT) return;
+  CK_DRAFT.items=CK_DRAFT.items.map(function(i,idx){
+    var g=function(n){var e=f.elements[n];return e?e.value:"";};
+    return Object.assign({},i,{
+      item:g("ci_item_"+idx),timing:g("ci_timing_"+idx),result:g("ci_result_"+idx)||"待確認",
+      standard:g("ci_standard_"+idx),hazard:g("ci_hazard_"+idx),controlMeasure:g("ci_control_"+idx),
+      design:g("ci_design_"+idx),measured:g("ci_measured_"+idx),
+      owner:g("ci_owner_"+idx),due:g("ci_due_"+idx),note:g("ci_note_"+idx)});
   });
-  save(); UI.qcTab="defect"; render(); toast("已轉入 "+fails.length+" 項缺失追蹤");
+}
+function addCheckItem(){ collectCheckDraft();
+  CK_DRAFT.items.push(normalizeCheckItem({timing:"施工中",item:"",result:"待確認"})); renderCheckItems(); }
+function delCheckItem(idx){ collectCheckDraft(); CK_DRAFT.items.splice(idx,1); renderCheckItems(); }
+function checkItemPhoto(input,idx){
+  var file=input.files&&input.files[0]; if(!file) return;
+  collectCheckDraft();
+  var img=new Image(),url=URL.createObjectURL(file);
+  img.onload=function(){
+    var max=800,scale=Math.min(1,max/Math.max(img.width,img.height));
+    var cv=document.createElement("canvas");
+    cv.width=Math.round(img.width*scale); cv.height=Math.round(img.height*scale);
+    cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);
+    CK_DRAFT.items[idx].photo=cv.toDataURL("image/jpeg",0.72);
+    URL.revokeObjectURL(url); renderCheckItems(); toast("照片已加入（存本機，儲存檢查表後生效）");
+  };
+  img.src=url;
+}
+function removeCheckPhoto(idx){ collectCheckDraft(); CK_DRAFT.items[idx].photo=""; renderCheckItems(); }
+function initSignPad(){
+  var cv=document.getElementById("sigPad"); if(!cv) return;
+  var ctx=cv.getContext("2d"); ctx.lineWidth=2.4; ctx.lineCap="round"; ctx.strokeStyle="#111";
+  var drawing=false,last=null;
+  var pos=function(e){
+    var r=cv.getBoundingClientRect();
+    return {x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height};
+  };
+  cv.addEventListener("pointerdown",function(e){drawing=true;last=pos(e);cv.setPointerCapture(e.pointerId);});
+  cv.addEventListener("pointermove",function(e){
+    if(!drawing) return; var p=pos(e);
+    ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke();
+    last=p; CK_SIG_DIRTY=true;
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){
+    cv.addEventListener(ev,function(){drawing=false;});});
+}
+function clearSignature(){
+  var cv=document.getElementById("sigPad");
+  if(cv) cv.getContext("2d").clearRect(0,0,cv.width,cv.height);
+  CK_SIG_DIRTY=false;
+  if(CK_DRAFT) CK_DRAFT.signature="";
+  toast("簽名已清除");
+}
+function printCheck(id){
+  var c=DB.checks.find(function(x){return x.id===id;}); if(!c) return;
+  var d=checkDerived(c);
+  printHTML("自主檢查表："+(c.discipline||"未分類")+"／"+(c.templateName||c.type),
+    "<table><tr><th>案件</th><td>"+esc(caseName(c.caseId))+"</td><th>檢查日期</th><td>"+esc(c.date)+"</td></tr>"+
+    "<tr><th>施工單位</th><td>"+esc(c.contractor||"—")+"</td><th>檢查位置</th><td>"+esc(c.location||"—")+"</td></tr>"+
+    "<tr><th>檢查人</th><td>"+esc(c.inspector||"—")+"</td><th>狀態／完成率</th><td>"+d.state+"／"+d.pct+"%（"+d.filled+"/"+d.total+"）</td></tr></table>"+
+    "<table style='margin-top:12px'><tr><th>時機</th><th>檢查項目</th><th>標準</th><th>設計值</th><th>實測值</th><th>結果</th><th>備註／缺失</th></tr>"+
+    c.items.map(function(i){
+      var df=i.result==="不合格"?defectForCheckItem(c,i):null;
+      return "<tr><td>"+esc(i.timing)+"</td><td>"+esc(i.item)+
+        (i.hazard?"<br><small>危害："+esc(i.hazard)+"；控制："+esc(i.controlMeasure)+"</small>":"")+
+        (i.photo?'<br><img src="'+safeImg(i.photo)+'" style="max-width:200px">':"")+"</td>"+
+        "<td>"+esc(i.standard)+"</td><td>"+esc(i.design)+"</td><td>"+esc(i.measured)+"</td>"+
+        "<td>"+esc(i.result)+"</td><td>"+esc(i.note)+
+        (df?"<br>缺失 "+esc(df.no||"")+"（"+esc(df.status)+"，期限 "+esc(df.due||"—")+"）":"")+"</td></tr>";
+    }).join("")+"</table>"+
+    (c.signature?'<p style="margin-top:14px">檢查人簽名：<br><img src="'+safeImg(c.signature)+'" style="max-width:300px"></p>'
+      :"<p style='margin-top:14px'>檢查人簽名：＿＿＿＿＿＿＿＿</p>"));
+}
+function checkToDefect(id){
+  var c=DB.checks.find(function(x){return x.id===id;}); if(!c) return;
+  var created=0,skipped=0;
+  c.items.forEach(function(i){
+    if(i.result!=="不合格") return;
+    if(defectForCheckItem(c,i)){ skipped++; return; }
+    var no=nextDefectNo();
+    var d={id:uid(),no:no,
+      title:(c.templateName||c.type)+"："+i.item,
+      caseId:c.caseId,discipline:c.discipline||"未分類",templateName:c.templateName||c.type,
+      location:c.location||"",severity:c.discipline==="職安衛"?"重大":"一般",
+      due:i.due||addDays(c.date,7),status:"待改善",assignee:"",owner:i.owner||"",
+      standard:i.standard||"",measured:i.measured||"",photo:i.photo||"",
+      desc:"自主檢查不合格（"+(c.discipline||"未分類")+"／"+(c.templateName||c.type)+"，"+c.date+"）"+
+        (i.standard?"；標準："+i.standard:"")+(i.measured?"；實測："+i.measured:"")+
+        (i.hazard?"；危害："+i.hazard:"")+(i.controlMeasure?"；控制措施："+i.controlMeasure:"")+
+        (i.note?"；備註："+i.note:""),
+      sourceKey:defectSourceKey(c.id,i.item),checkId:c.id,itemName:i.item,fromCheck:c.id};
+    DB.defects.push(d);
+    i.defectId=d.id; i.defectNo=no; i.defectStatus=d.status;
+    created++;
+  });
+  syncFlowForCase(c.caseId);
+  save(); UI.qcTab="defect"; render();
+  toast(created?("已轉入 "+created+" 項缺失追蹤"+(skipped?"（"+skipped+" 項已存在，未重複建立）":""))
+    :"不合格項目皆已轉過缺失，未重複建立");
 }
 function qcDefect(){
   var list=openDefects();
-  var closed=DB.defects.filter(function(d){return d.status==="已結案";});
+  var closed=DB.defects.filter(function(d){return d.status==="已結案"&&canSeeCase(d.caseId);});
   var h='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editDefect()">＋ 新增缺失</button>':"")+
     '<span class="small muted">未結案 '+list.length+' 件，逾期自動置頂</span></div>';
   if(!list.length&&!closed.length) return h+'<div class="empty">尚無缺失紀錄</div>';
   var item=function(d){
     var od=d.status!=="已結案"&&d.due&&d.due<today();
-    return '<div class="item'+(od?" overdue":"")+'"><div class="row between"><span class="title">'+esc(d.title)+'</span>'+
+    return '<div class="item'+(od?" overdue":"")+'"><div class="row between"><span class="title">'+
+    (d.no?esc(d.no)+" ":"")+esc(d.title)+'</span>'+
     (od?statusTag("逾期"):statusTag(d.status))+'</div>'+
-    '<div class="small muted">'+esc(caseName(d.caseId))+'・嚴重度：'+esc(d.severity)+'・期限：'+esc(d.due||"未定")+
-    (d.assignee?'・負責：'+esc(workerName(d.assignee)):"")+'</div>'+
+    '<div class="small muted"><span class="tag blue">'+esc(d.discipline||"未分類")+'</span> '+
+    esc(caseName(d.caseId))+(d.location?'・'+esc(d.location):"")+'・嚴重度：'+esc(d.severity)+'・期限：'+esc(d.due||"未定")+
+    (d.owner?'・負責人：'+esc(d.owner):"")+(d.assignee?'・負責師傅：'+esc(workerName(d.assignee)):"")+'</div>'+
+    (d.standard?'<div class="small muted">標準：'+esc(d.standard)+(d.measured?'・實測：'+esc(d.measured):"")+'</div>':"")+
     (d.desc?'<div class="small">'+esc(d.desc)+'</div>':"")+
+    (d.photo?'<div style="margin-top:6px"><img class="thumb" src="'+safeImg(d.photo)+'" alt="缺失照片"></div>':"")+
     '<div class="row" style="margin-top:8px">'+
     (canEdit()&&d.status!=="已結案"?'<button class="btn teal sm" onclick="closeDefect(\''+d.id+'\')">改善完成結案</button>':"")+
     (canEdit()?'<button class="btn ghost sm" onclick="editDefect(\''+d.id+'\')">編輯</button>'+
-    '<button class="btn danger sm" onclick="delItem(\'defects\',\''+d.id+'\',\''+esc(d.title).replace(/'/g,"")+'\')">刪除</button>':"")+
+    '<button class="btn danger sm" onclick="delDefect(\''+d.id+'\')">刪除</button>':"")+
     '</div></div>';
   };
   return h+list.map(item).join("")+(closed.length?'<h3 style="margin:16px 0 8px">已結案（'+closed.length+'）</h3>'+closed.map(item).join(""):"");
 }
 function editDefect(id){
-  var d=DB.defects.find(function(x){return x.id===id;})||{title:"",caseId:"",severity:"一般",due:"",status:"待改善",assignee:"",desc:""};
+  var d=DB.defects.find(function(x){return x.id===id;})||
+    {title:"",caseId:"",discipline:"未分類",location:"",severity:"一般",due:"",status:"待改善",assignee:"",owner:"",desc:""};
   openForm(id?"編輯缺失":"新增缺失",
     fld("缺失標題 *",inp("title",d.title,"text","required"))+
-    '<div class="frow">'+fld("案件",sel("caseId",caseOpts(true),d.caseId))+fld("嚴重度",sel("severity",["輕微","一般","重大"],d.severity))+'</div>'+
-    '<div class="frow">'+fld("改善期限",inp("due",d.due,"date"))+fld("狀態",sel("status",["待改善","改善中","已結案"],d.status))+'</div>'+
-    fld("負責師傅",sel("assignee",workerOpts(true),d.assignee))+
+    '<div class="frow">'+fld("案件",sel("caseId",caseOpts(true),d.caseId))+
+    fld("分類",sel("discipline",DISCIPLINES.concat(["未分類"]),d.discipline||"未分類"))+'</div>'+
+    '<div class="frow">'+fld("位置",inp("location",d.location||""))+
+    fld("嚴重度",sel("severity",["輕微","一般","重大"],d.severity))+'</div>'+
+    '<div class="frow">'+fld("改善期限",inp("due",d.due,"date"))+
+    fld("狀態",sel("status",["待改善","改善中","已結案"],d.status))+'</div>'+
+    '<div class="frow">'+fld("負責師傅",sel("assignee",workerOpts(true),d.assignee))+
+    fld("負責人（文字）",inp("owner",d.owner||""))+'</div>'+
     fld("說明",'<textarea name="desc">'+esc(d.desc)+'</textarea>'),
-    function(o){ if(id) Object.assign(d,o); else { o.id=uid(); DB.defects.push(o); }
-      save(); closeModal(); render(); toast("缺失已儲存"); });
+    function(o){
+      if(id){ Object.assign(d,o); defectWriteback(d); syncFlowForCase(d.caseId); }
+      else { o.id=uid(); o.no=nextDefectNo(); o.sourceKey=""; o.checkId=""; o.itemName="";
+        DB.defects.push(o); syncFlowForCase(o.caseId); }
+      save(); closeModal(); render(); toast("缺失已儲存");
+    });
 }
 function closeDefect(id){
+  var d=DB.defects.find(function(x){return x.id===id;}); if(!d) return;
+  if(me().role==="worker"){ toast("師傅可回報改善，結案需主任確認"); return; }
+  d.status="已結案"; d.closedAt=today();
+  defectWriteback(d);
+  syncFlowForCase(d.caseId);
+  save(); render();
+  var open=DB.defects.filter(function(x){return x.caseId===d.caseId&&x.status!=="已結案"&&x.status!=="作廢";}).length;
+  toast("缺失 "+(d.no||"")+" 已結案並回寫檢查紀錄"+(d.caseId&&open===0?"，流程「缺失改善追蹤」自動勾選":""));
+}
+function delDefect(id){
   var d=DB.defects.find(function(x){return x.id===id;});
-  if(me().role==="worker"){ toast("師傅可回報改善，結案需主任確認"); }
-  d.status="已結案"; save();
-  var open=DB.defects.filter(function(x){return x.caseId===d.caseId&&x.status!=="已結案";}).length;
-  if(d.caseId&&open===0) setFlow(d.caseId,"f34",true);
-  render(); toast("缺失已結案"+(open===0?"，流程「缺失改善追蹤」自動勾選":""));
+  askSure("確定刪除缺失「"+(d?d.title:"")+"」？",function(){
+    DB.defects=DB.defects.filter(function(x){return x.id!==id;});
+    if(d) syncFlowForCase(d.caseId);
+    save(); render(); toast("缺失已刪除");
+  });
 }
 function qcPlan(){
   var h='<div class="row" style="margin-bottom:12px">'+
@@ -1033,10 +1645,10 @@ function qcPlan(){
   if(!DB.plans.length) return h+'<div class="empty">尚無平面圖，上傳後可點圖標記</div>';
   return h+DB.plans.map(function(p){
     return '<div class="card"><div class="row between"><h2 style="margin:0">'+esc(p.name)+'</h2>'+
-    (canEdit()?'<button class="btn danger sm" onclick="delItem(\'plans\',\''+p.id+'\',\''+esc(p.name).replace(/'/g,"")+'\')">刪除圖面</button>':"")+'</div>'+
+    (canEdit()?'<button class="btn danger sm" onclick="delItem(\'plans\',\''+p.id+'\',\''+'這筆紀錄'+'\')">刪除圖面</button>':"")+'</div>'+
     '<div class="small muted" style="margin-bottom:8px">'+esc(caseName(p.caseId))+'・標記 '+(p.pins||[]).length+' 處</div>'+
-    '<div class="planwrap" onclick="planClick(event,\''+p.id+'\')"><img src="'+p.img+'" alt="'+esc(p.name)+'">'+
-    (p.pins||[]).map(function(pin,i){return '<button class="pin" style="left:'+pin.x+'%;top:'+pin.y+'%" onclick="event.stopPropagation();pinInfo(\''+p.id+'\','+i+')">'+(i+1)+'</button>';}).join("")+
+    '<div class="planwrap" onclick="planClick(event,\''+p.id+'\')"><img src="'+safeImg(p.img)+'" alt="'+esc(p.name)+'">'+
+    (p.pins||[]).map(function(pin,i){return '<button class="pin" style="left:'+Math.max(0,Math.min(100,Number(pin.x)||0))+'%;top:'+Math.max(0,Math.min(100,Number(pin.y)||0))+'%" onclick="event.stopPropagation();pinInfo(\''+p.id+'\','+i+')">'+(i+1)+'</button>';}).join("")+
     '</div>'+
     ((p.pins||[]).length?'<div style="margin-top:10px">'+p.pins.map(function(pin,i){
       return '<div class="small"><b>'+(i+1)+'.</b> '+esc(pin.note)+
@@ -1467,7 +2079,7 @@ function vSettings(){
     '<label class="btn ghost" style="cursor:pointer">匯入 JSON 備份<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(this)"></label>'+
     '<button class="btn ghost" onclick="exportHTML(false)">匯出空白公版 HTML</button>'+
     '<button class="btn ghost" onclick="exportHTML(true)">匯出含資料 HTML</button></div>'+
-    '<p class="small muted">單一 HTML 檔可直接傳給別人開啟使用；「含資料」版會把目前資料（含帳號雜湊）一起打包，分享前請確認內容。API Key 不會被匯出。</p></div>';
+    '<p class="small muted">版本：'+APP_VERSION+'。JSON 備份包含四分類範本、檢查紀錄與照片本體（檔案會較大）；匯入依各紀錄更新時間合併，不覆蓋較新的紀錄。單一 HTML 檔可直接傳給別人開啟使用；「含資料」版會把目前資料（含帳號雜湊）一起打包，分享前請確認內容。API Key 不會被匯出到備份或 HTML。</p></div>';
   h+='<div class="card"><h2>PWA 安裝與部署</h2>'+
     '<p class="small">本頁已內建 manifest 與 service worker 註冊程式碼。匯出 HTML 後部署到 GitHub Pages 等靜態空間，再把 manifest.json 與 sw.js 放在同目錄，即可「加入主畫面」安裝並離線開啟。</p>'+
     '<div class="row"><button class="btn ghost" onclick="downloadManifest()">下載 manifest.json</button>'+
@@ -1533,17 +2145,60 @@ function exportJSON(){
   download("gongdi-backup-"+today()+".json", JSON.stringify(copy,null,2), "application/json");
   toast("備份已匯出（不含 API Key）");
 }
+function mergeCollection(local,incoming){
+  var byId={};
+  local.forEach(function(r){ if(r&&r.id) byId[r.id]=r; });
+  var added=0,updated=0,kept=0;
+  (incoming||[]).forEach(function(r){
+    if(!r||!r.id){ return; }
+    var cur=byId[r.id];
+    if(!cur){ local.push(r); byId[r.id]=r; added++; }
+    else if((Number(r.updatedAt)||0)>(Number(cur.updatedAt)||0)){
+      var idx=local.indexOf(cur); local[idx]=r; byId[r.id]=r; updated++;
+    }else kept++;
+  });
+  return {added:added,updated:updated,kept:kept};
+}
+function mergeDB(incoming){
+  incoming=migrateDB(incoming);
+  var totals={added:0,updated:0,kept:0};
+  var add=function(res){ totals.added+=res.added; totals.updated+=res.updated; totals.kept+=res.kept; };
+  COLLS.forEach(function(k){
+    if(k==="accounts"){
+      /* 帳號：同 id 依更新時間合併；同帳號名不同 id 保留本機，避免重複帳號 */
+      var names={}; DB.accounts.forEach(function(a){ names[a.username]=a.id; });
+      var inc=(incoming.accounts||[]).filter(function(a){
+        return !names[a.username]||names[a.username]===a.id; });
+      add(mergeCollection(DB.accounts,inc));
+      return;
+    }
+    add(mergeCollection(DB[k],incoming[k]));
+  });
+  PW_COLLS.forEach(function(k){ add(mergeCollection(DB.pw[k],incoming.pw[k])); });
+  Object.keys(incoming.flow||{}).forEach(function(caseId){
+    if(!DB.flow[caseId]) DB.flow[caseId]={};
+    Object.keys(incoming.flow[caseId]||{}).forEach(function(step){
+      if(incoming.flow[caseId][step]) DB.flow[caseId][step]=true;
+    });
+  });
+  DB.defectSeq=Math.max(Number(DB.defectSeq)||0,Number(incoming.defectSeq)||0);
+  if(!DB.settings.company&&incoming.settings.company) DB.settings.company=incoming.settings.company;
+  /* API Key 永遠保留本機的，不從備份匯入 */
+  migrateDB(DB);
+  DB.cases.forEach(function(c){ syncFlowForCase(c.id); });
+  return totals;
+}
 function importJSON(input){
   var file=input.files[0]; if(!file) return;
   file.text().then(function(text){
     try{
       var d=JSON.parse(text);
       if(!d||d.v!==1||!Array.isArray(d.cases)) throw new Error("格式不符");
-      askSure("匯入將覆蓋目前全部本機資料，確定繼續？",function(){
-        var key=DB.settings.apiKey;
-        DB=d; DB.session=null;
-        if(DB.settings) DB.settings.apiKey=key||"";
-        save(); UI.view="overview"; render(); toast("備份已匯入，請重新登入");
+      askSure("匯入將依各紀錄的更新時間與目前本機資料合併（不覆蓋較新的紀錄），匯入後需重新登入。確定繼續？",function(){
+        var totals=mergeDB(d);
+        DB.session=null;
+        save(); UI.view="overview"; render();
+        toast("備份已合併：新增 "+totals.added+"、更新 "+totals.updated+"、保留本機較新 "+totals.kept+"，請重新登入");
       });
     }catch(e){ toast("匯入失敗：不是有效的備份檔"); }
   });
@@ -1595,9 +2250,9 @@ function downloadManifest(){
 }
 function downloadSW(){
   download("sw.js",
-    "const CACHE='gongdi-v1';\n"+
+    "const CACHE='gongdi-v2-20261220';\n"+
     "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json'])).then(()=>self.skipWaiting()));});\n"+
-    "self.addEventListener('activate',e=>{e.waitUntil(clients.claim());});\n"+
+    "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()));});\n"+
     "self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r;}).catch(()=>caches.match(e.request)));});\n",
     "text/javascript");
 }
@@ -1615,6 +2270,7 @@ function wipeAll(){
 
 /* ================= 啟動與 PWA ================= */
 (function init(){
+  takeSnapshot();
   var origRender=render;
   render=function(){ origRender(); if(UI.view==="calc"&&me()) renderCalcOut(); };
   render();
