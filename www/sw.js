@@ -1,4 +1,4 @@
-const CACHE = 'gongdi-v3-20261221';
+const CACHE = 'gongdi-v4-20261221';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
