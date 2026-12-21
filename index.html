@@ -120,14 +120,26 @@ textarea{min-height:76px;resize:vertical}
 .modal{background:var(--panel);width:100%;max-width:780px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px}
 @media(min-width:640px){.modal{border-radius:18px}}
 .modal h2{margin:0 0 14px;font-size:18px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;z-index:80;font-weight:700;box-shadow:var(--shadow);max-width:92vw;text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:16px;z-index:80;font-weight:700;line-height:1.55;box-shadow:var(--shadow);width:max-content;max-width:min(92vw,520px);max-height:46vh;overflow:auto;text-align:left}
 .authwrap{min-height:100vh;display:grid;place-items:center;padding:20px}
 .authcard{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;box-shadow:var(--shadow)}
 .authcard h1{font-size:22px;margin:8px 0 4px}
 .meter{height:10px;background:var(--panel2);border-radius:99px;overflow:hidden}.meter>i{display:block;height:100%;background:var(--accent)}
 
-.discgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
-@media(max-width:900px){.discgrid{grid-template-columns:repeat(2,1fr)}}
+.modulegrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media(max-width:820px){.modulegrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.modulecard{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:12px;text-align:left;box-shadow:var(--shadow);width:100%;min-width:0;min-height:76px;overflow-wrap:anywhere}
+.modulecard.on{border-color:var(--accent);background:var(--chip)}
+.modulecard b{display:block;margin-bottom:3px}
+.modulecard span{font-size:12.5px;color:var(--muted);line-height:1.5}
+.flowstep{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--panel)}
+.flowstep.na{opacity:.55}
+.flowstep.done{border-color:var(--accent2)}
+.flowstep .desc{font-size:13px;color:var(--muted);margin-top:4px}
+.discgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.discgrid.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){.discgrid,.discgrid.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .disc{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--radius);padding:12px;text-align:left;box-shadow:var(--shadow);width:100%}
 .disc.on{border-color:var(--accent);background:var(--chip)}
 .disc b{font-size:16px;display:block}
@@ -176,7 +188,7 @@ var SEED_SERVICES = [
  ["衛浴設備","套",38000],["廚具安裝","式",95000],["清潔細清","坪",600]
 ].map(function(s){ return {id:uid()+Math.random(),name:s[0],unit:s[1],price:s[2]}; });
 
-var APP_VERSION = "v1.1（四分類自檢）";
+var APP_VERSION = "v1.2（監造與法規流程）";
 var DISCIPLINES = ["土建","消防","機電","職安衛"];
 var DISC_FILTERS = ["全部","土建","消防","機電","職安衛","未分類"];
 /* 預載自檢範本：土建10／消防9／機電10／職安衛13，與主空間一致。
@@ -211,11 +223,11 @@ function normalizeCheckItem(i){
    只補不刪，既有案件／帳號／檢查／缺失／表單一律保留。 */
 function migrateDB(d){
   if(!d||typeof d!=="object") d={};
-  ["cases","schedules","workers","photos","quotes","finance","daily","checks","defects","plans","services","accounts"].forEach(function(k){
+  ["cases","schedules","workers","photos","quotes","finance","daily","checks","defects","plans","services","accounts","progressEntries"].forEach(function(k){
     if(!Array.isArray(d[k])) d[k]=[];
   });
   if(!d.pw||typeof d.pw!=="object") d.pw={};
-  ["signboard","qcStaff","qcPlan","progress","deduction"].forEach(function(k){
+  ["signboard","qcStaff","qcPlan","progress","deduction","supPlan","supStaff","review","spot","supDaily","qualityAudit"].forEach(function(k){
     if(!Array.isArray(d.pw[k])) d.pw[k]=[];
   });
   if(!d.flow||typeof d.flow!=="object") d.flow={};
@@ -228,6 +240,22 @@ function migrateDB(d){
     t.items=t.items.map(function(i){return {timing:i.timing||"",item:i.item||i.name||"",
       standard:i.standard||"",hazard:i.hazard||"",controlMeasure:i.controlMeasure||""};});
   });
+  d.cases.forEach(function(c){
+    if(c.budget==null) c.budget="";
+    if(!c.workType){
+      var hasPw=["signboard","qcStaff","qcPlan","progress","deduction","supPlan","supStaff","review","spot","supDaily","qualityAudit"]
+        .some(function(k){return d.pw[k].some(function(r){return r.caseId===c.id;});});
+      c.workType=(hasPw||(d.flow[c.id]&&Object.keys(d.flow[c.id]).some(function(k){return d.flow[c.id][k];})))?"公共工程":"一般工程";
+    }
+  });
+  d.schedules.forEach(function(x){
+    if(x.trade==null) x.trade="";
+    if(x.endTime==null) x.endTime="";
+  });
+  d.daily.forEach(function(x){
+    if(x.supervisor==null) x.supervisor="";
+    if(x.manpower==null) x.manpower="";
+  });
   d.checks.forEach(function(c){
     if(!c.templateName) c.templateName=c.type||"自主檢查";
     if(!c.type) c.type=c.templateName;
@@ -237,6 +265,12 @@ function migrateDB(d){
     if(c.signature==null) c.signature="";
     if(!Array.isArray(c.items)) c.items=[];
     c.items=c.items.map(normalizeCheckItem);
+    if(!c.status){
+      var judged=c.items.filter(function(i){return ["合格","不合格","不適用"].indexOf(i.result)>=0;}).length;
+      var fails=c.items.filter(function(i){return i.result==="不合格";}).length;
+      c.status=fails?"待複驗":(c.items.length&&judged===c.items.length?"合格":"草稿");
+    }
+    if(c.dueDate==null) c.dueDate="";
   });
   var seq=Number(d.defectSeq)||0;
   d.defects.forEach(function(x){
@@ -253,6 +287,12 @@ function migrateDB(d){
     if(x.checkId==null) x.checkId=x.fromCheck||"";
     if(x.itemName==null) x.itemName="";
     if(x.templateName==null) x.templateName="";
+    if(x.foundDate==null) x.foundDate="";
+    if(x.responsible==null) x.responsible=x.owner||"";
+    if(x.improvement==null) x.improvement="";
+    if(x.recheckResult==null) x.recheckResult="";
+    if(x.recheckDate==null) x.recheckDate="";
+    if(x.voidReason==null) x.voidReason="";
   });
   d.defectSeq=seq;
   /* 分類白名單：未知分類一律歸未分類，避免儲存字串進入 inline handler */
@@ -260,6 +300,48 @@ function migrateDB(d){
   d.checkTemplates.forEach(function(t){ if(DISC_OK.indexOf(t.discipline)<0) t.discipline="未分類"; });
   d.checks.forEach(function(c){ if(DISC_OK.indexOf(c.discipline)<0) c.discipline="未分類"; });
   d.defects.forEach(function(x){ if(DISC_OK.indexOf(x.discipline)<0) x.discipline="未分類"; });
+  d.pw.signboard.forEach(function(r){ if(r.status==="設置完成") r.status="核可已設置"; });
+  d.pw.qcStaff.forEach(function(r){
+    if(r.status==="登錄中") r.status="機關核定";
+    if(r.status==="已解除") r.status="竣工解職";
+    if(!r.registerType) r.registerType=r.status==="竣工解職"?"竣工解職":"第一次登錄";
+    if(r.personName==null) r.personName=r.name||"";
+    if(r.certNo==null) r.certNo=r.cert||"";
+    if(r.joinDate==null) r.joinDate=r.date||"";
+  });
+  d.pw.qcPlan.forEach(function(r){
+    if(r.status==="核定") r.status="機關核定";
+    if(r.status==="待審") r.status="監造審查中";
+    if(r.status==="退回") r.status="退回修正";
+    if(!r.planType) r.planType="整體品質計畫";
+    if(!r.equipment) r.equipment="無";
+    if(r.submitDate==null) r.submitDate=r.date||"";
+    if(!r.checks||typeof r.checks!=="object") r.checks={};
+  });
+  d.pw.progress.forEach(function(r){
+    if(!r.recordType) r.recordType={"提送":"預定進度提送","更新":"進度更新（估驗附進度報告表）","預測":"進度預測","展延":"進度修訂（工期展延申請）","趕工":"趕工計畫"}[r.type]||"預定進度提送";
+    if(r.status==="待審") r.status="監造審查";
+    if(r.status==="核定") r.status="主辦機關核定";
+    if(r.status==="退回") r.status="退回修正";
+    if(r.submitDate==null) r.submitDate=r.date||"";
+    if(r.plannedPct==null) r.plannedPct=r.planned==null?"":r.planned;
+    if(r.actualPct==null) r.actualPct=r.actual==null?"":r.actual;
+    if(r.extensionDays==null) r.extensionDays=r.days||"";
+    if(!r.checks||typeof r.checks!=="object") r.checks={};
+  });
+  d.pw.deduction.forEach(function(r){
+    if(!r.status) r.status="查核紀錄";
+    if(r.auditDate==null) r.auditDate=r.date||"";
+    if(r.auditor==null) r.auditor=r.inspector||"";
+    if(r.note==null) r.note="";
+    if(!Array.isArray(r.items)) r.items=[];
+  });
+  ["supPlan","supStaff","review","spot","supDaily","qualityAudit"].forEach(function(k){
+    d.pw[k].forEach(function(r){
+      if(!r.status) r.status="草稿";
+      if(!r.checks||typeof r.checks!=="object") r.checks={};
+    });
+  });
   d.plans.forEach(function(p){
     if(!Array.isArray(p.pins)) p.pins=[];
     p.pins.forEach(function(pin){
@@ -287,11 +369,11 @@ function migrateDB(d){
   var caseMap=remapList(d.cases), workerMap=remapList(d.workers),
       checkMap=remapList(d.checks), tplMap=remapList(d.checkTemplates),
       defectMap=remapList(d.defects), accountMap=remapList(d.accounts);
-  ["schedules","photos","quotes","finance","daily","plans"].forEach(function(k){ remapList(d[k]); });
-  ["signboard","qcStaff","qcPlan","progress","deduction"].forEach(function(k){ remapList(d.pw[k]); });
+  ["schedules","photos","quotes","finance","daily","plans","progressEntries"].forEach(function(k){ remapList(d[k]); });
+  ["signboard","qcStaff","qcPlan","progress","deduction","supPlan","supStaff","review","spot","supDaily","qualityAudit"].forEach(function(k){ remapList(d.pw[k]); });
   remapList(d.services);
   var fix=function(v,map){ return map[v]||v; };
-  ["schedules","photos","daily","plans","quotes","finance"].forEach(function(k){
+  ["schedules","photos","daily","plans","quotes","finance","progressEntries"].forEach(function(k){
     d[k].forEach(function(r){ if(r.caseId) r.caseId=fix(r.caseId,caseMap); });
   });
   d.schedules.forEach(function(r){ if(r.workerId) r.workerId=fix(r.workerId,workerMap); });
@@ -306,7 +388,7 @@ function migrateDB(d){
     if(x.fromCheck) x.fromCheck=fix(x.fromCheck,checkMap);
     if(x.assignee) x.assignee=fix(x.assignee,workerMap);
   });
-  ["signboard","qcStaff","qcPlan","progress","deduction"].forEach(function(k){
+  ["signboard","qcStaff","qcPlan","progress","deduction","supPlan","supStaff","review","spot","supDaily","qualityAudit"].forEach(function(k){
     d.pw[k].forEach(function(r){ if(r.caseId) r.caseId=fix(r.caseId,caseMap); });
   });
   d.accounts.forEach(function(a){
@@ -317,24 +399,73 @@ function migrateDB(d){
   var newFlow={};
   Object.keys(d.flow).forEach(function(k){ newFlow[fix(k,caseMap)]=d.flow[k]; });
   d.flow=newFlow;
+  var FLOW_OLD_MAP={f11:"t1",f12:"t2",f13:"t4",f21:"b1",f22:"b2",f23:"b3",f24:"b4",f25:"b9",
+    f31:"c1",f32:"c2",f33:"c3",f34:"c5",f41:"d1",f42:"d2",f51:"e1",f52:"e2",f53:"e3",
+    f61:"f4",f62:"f1",f63:"f2"};
+  Object.keys(d.flow).forEach(function(caseId){
+    var f=d.flow[caseId]||{};
+    Object.keys(FLOW_OLD_MAP).forEach(function(oldKey){
+      if(f[oldKey]) f[FLOW_OLD_MAP[oldKey]]=true;
+    });
+    d.flow[caseId]=f;
+  });
   return d;
 }
 
 var REBAR = [["D10",10,0.617],["D13",13,1.04],["D16",16,1.58],["D19",19,2.25],["D22",22,3.04],["D25",25,3.98],["D29",29,5.08],["D32",32,6.39],["D36",36,7.99]];
 
 var FLOW_STAGES = [
- {stage:"1 招標訂定",steps:[
-   ["f11","契約訂定品質計畫章節要求","主辦機關"],["f12","訂定品管人員資格與人數","主辦機關"],["f13","告示牌規格納入契約","主辦機關"]]},
- {stage:"2 開工前",steps:[
-   ["f21","品質計畫提送並核定","承攬廠商／監造"],["f22","品管人員登錄完成","承攬廠商"],["f23","預定進度表提送並核定","承攬廠商／監造"],["f24","工程告示牌報審並設置","承攬廠商"],["f25","施工計畫提送審查","承攬廠商／監造"]]},
- {stage:"3 施工中",steps:[
-   ["f31","自主檢查落實執行","承攬廠商"],["f32","材料設備檢（試）驗","承攬廠商／監造"],["f33","進度更新與估驗計價","承攬廠商／監造"],["f34","缺失改善追蹤結案","承攬廠商／監造"]]},
- {stage:"4 進度異常",steps:[
-   ["f41","工期展延申請與審查","承攬廠商／主辦"],["f42","趕工計畫提送執行","承攬廠商"]]},
- {stage:"5 查核",steps:[
-   ["f51","工程施工查核準備","主辦／監造／廠商"],["f52","查核缺失扣點紀錄","查核小組"],["f53","查核缺失改善回覆","承攬廠商／監造"]]},
- {stage:"6 竣工結算",steps:[
-   ["f61","竣工查驗","主辦／監造"],["f62","結算驗收","主辦機關"],["f63","品管人員解除登錄","承攬廠商"]]}
+ {stage:"一、招標前與招標文件訂定",steps:[
+  ["t7","監造計畫於工程發包前提報、決標前完成核定","監造單位提報・主辦機關核定",1500000,[],"依《監造計畫製作綱要》：監造計畫應於工程發包前提報甲方審核，並於工程決標前完成核定，決標後函送廠商配合辦理。","sup:plan"],
+  ["t3","契約明定監造計畫提報內容與派駐人員要求","主辦機關",1500000,[],"150 萬元以上監造單位應提報監造計畫，章節依金額級距；委託監造明訂派駐現場人員資格、人數、更換與罰則。",""],
+  ["t1","契約明定品質計畫提報要求","主辦機關",1500000,[],"150 萬元以上訂定廠商提報品質計畫；未達 1,000 萬元僅需整體品質計畫，1,000 萬元以上分項品質計畫於分項施工前提報。章節依金額級距。",""],
+  ["t2","訂定品管人員資格、人數與更換規定","主辦機關",20000000,[],"2,000 萬元以上：2,000 萬–2 億元至少 1 人、2 億元以上至少 2 人；5,000 萬元以上專職、不得跨越其他標案。",""],
+  ["t8","訂定監造現場人員資格、人數與登錄要求","主辦機關",50000000,[],"查核金額以上委託監造：置受訓合格現場人員，查核金額以上未達巨額至少 1 人、巨額至少 2 人；開工前登錄表經機關核定後填報工程會系統，異動或竣工亦同。",""],
+  ["t5","編列品管費用與材料設備抽（檢）驗費用","主辦機關",1500000,[],"品管費用以人月量化或百分比法（直接工程費 0.6%–2%）編列；廠商檢驗與監造抽驗費用分別單獨量化編列。",""],
+  ["t6","明定檢驗由 CNS 17025 認證實驗室辦理","主辦機關",1500000,[],"鋼筋、混凝土、瀝青混凝土等檢驗／抽驗項目由符合 CNS 17025（ISO/IEC 17025）實驗室辦理，報告應印有認可標誌。",""],
+  ["t4","告示牌納入設計圖說或契約、費用列入發包預算","主辦機關",0,[],"契約明定廠商於開工前將告示牌施工圖說報機關審查核可後設置；費用量化分解或一式編列。",""]]},
+ {stage:"二、決標後、開工前",steps:[
+  ["b6","核定監造計畫函送廠商、檢驗停留點明確告知","主辦機關・監造單位",1500000,["t7"],"監造計畫含品質／施工計畫審查程序、材料設備抽驗與施工抽查程序標準；停留點（材料進場、隱蔽、安全結構、功能關鍵點、工項完成）於開工前告知廠商配合訂入品質計畫。","sup:plan"],
+  ["b7","監造組織成立、派駐人員登錄核定","監造單位→主辦機關",1500000,["b6"],"依工程專業配置監造人員並明訂權責分工；查核金額以上受訓合格現場人員登錄表經機關核定後填報工程會資訊網路系統。","sup:staff"],
+  ["b8","開工前協調會議與權責分工宣達","主辦機關・監造・設計・廠商",0,[],"宣達契約約定權責分工表、設計理念、監造標準、施工規範與進度／品質／職安要求；施工期間定期或不定期召開協調會議。",""],
+  ["b1","整體品質計畫提報、監造審查、機關核定","廠商提報・監造審查・機關核定",1500000,["b6"],"整體品質計畫依契約時程提報；審查重點依金額級距章節（管理權責、施工要領、品質管理標準、檢驗程序、自主檢查表等）。","pub:plan"],
+  ["b9","整體施工計畫提報、監造審查核定","廠商提報・監造審查",1500000,["b6"],"含工程概要、開工前置、施工作業與進度管理、假設工程、施工測量、職安衛、緊急應變、環保與交通維持等；分項施工計畫項目與提送時限一併訂定。","sup:review"],
+  ["b2","品管人員登錄表報審與系統填報","廠商→監造審查→機關核定填報",20000000,["b1"],"開工前將登錄表（附表一）報監造審查，機關核定後填報工程會資訊網路系統；異動或竣工亦同。","pub:staff"],
+  ["b3","預定進度表提送核定","廠商→監造審查→專案管理審定→機關核定",1500000,["b9"],"標示施工詳圖送審日、器材訂購與進場日、各工作起訖、工人調派與人數、施工要徑。","pub:prog"],
+  ["b10","材料設備送審管制總表與檢（試）驗管制總表訂定","廠商訂定・監造審查",1500000,["b6"],"逐項列送審資料、審查時限、進料與檢試驗時程；試驗單位事先審查核備，未送審合格不得進場施工。","sup:review"],
+  ["b4","工程告示牌報審核可後設置","廠商設置・機關審查",0,[],"除建築工程外不少於兩處；明顯易見、不妨礙交通景觀；中英對照，內容依金額級距。","pub:sign"],
+  ["b5","工程基本資料填報工程會資訊網路系統","主辦機關",1500000,[],"開工時填報基本資料；結算驗收證明文件後 20 日內填報結算資料。",""]]},
+ {stage:"三、分項施工前與進場管制",steps:[
+  ["c8","分項施工／品質計畫於分項施工前核定","廠商提報・監造審查",10000000,["b1","b9"],"分項品質計畫併入分項施工計畫，含施工要領、品質管理標準、材料與施工檢驗程序、自主檢查表；核定後始得施工，必要時配合修訂監造計畫標準與停留點。","sup:review"],
+  ["c9","材料設備送審合格後進場、取樣送驗判定","廠商送審・監造審查／抽驗",1500000,["b10"],"型錄、試驗報告、樣品等送審合格始得進場；契約約定檢驗由廠商會同監造取樣送驗並依序判定，監造抽驗由監造會同取樣並判定。","sup:spot"],
+  ["c10","自主檢查查驗點、安衛查驗點、檢驗停留點確認","廠商・監造單位",1500000,["b6"],"各工項施工前確認施工流程、查驗點與管理標準；假設工程、起重機具與墜落／感電／倒塌／局限空間等高風險作業列為安衛監督查核重點。",""]]},
+ {stage:"四、施工中品質保證",steps:[
+  ["c1","廠商自主檢查與內部品質稽核（一級品管）","廠商（品管人員）",0,["c10"],"依品質計畫逐項執行自主檢查表（標準量化、實測值確實記載），稽核檢查項目與結果是否詳實記錄；監造不在廠商自主檢查表簽署。","site:inspection"],
+  ["c11","監造施工抽查與檢驗停留點放行（二級品管）","監造單位",1500000,["c10"],"先確認廠商已完成自主品管，再辦理停留點抽查與不定期抽查，填具抽查紀錄（項目、標準、位置、結果）；不合格限期改善，停留點未放行不得進入下一工序。","sup:spot"],
+  ["c2","材料及施工檢驗／監造抽驗結果判定","廠商檢驗・監造抽驗判定",1500000,["c9"],"檢（試）驗報告逐份判讀並管制；不合格退料、矯正預防並列管追蹤。判定結果作為估驗及驗收依據。","sup:spot"],
+  ["c12","設備功能運轉測試抽驗（單機→系統→整體）","廠商測試・監造抽驗",0,["c9"],"含運轉類機電設備時：單機測試、系統運轉測試、整體功能試運轉依序辦理，提交操作調整紀錄、異常檢測與試運轉報告，合格後點交與教育訓練。","sup:spot"],
+  ["c5","缺失通知限期改善、追蹤與複驗確認","監造／機關通知・廠商改善・監造確認",0,["c11"],"發現缺失即通知廠商限期改善並確認改善成果，留存改善佐證照片；重複或重大缺失要求矯正與預防措施。機關以書面通知監造或廠商。","site:defects"],
+  ["c6","施工日誌與監造報表按日填報","廠商（工地主任）・監造單位",0,[],"施工日誌（附表四概念）與監造報表（附表五概念）按日填寫，記載施作、抽查抽驗、進度、缺失與指示；機關另有規定者從其規定。","sup:daily"],
+  ["c3","進度更新、估驗計價審核","廠商→監造查證→專案管理督導→機關備查",1500000,["b3"],"估驗計價文件應附施工進度報告表；進度以施作數量／完成價值等三方決定，不得以已估驗金額百分比為之。監造審核履約進度與估驗計價。","pub:prog"],
+  ["c4","進度預測與落後預警","廠商→監造查證→機關備查",1500000,["c3"],"以蒙地卡羅法、PERT、專家問卷或風險評估等預測進度執行情形，落後及早處置。","pub:prog"],
+  ["c13","品質稽核（外部稽核廠商、內部稽核監造）","監造單位",50000000,[],"定期與不定期稽核：通知、起始會議、現場稽核、稽核後會議、結果通知、矯正預防、結案；查核金額以上監造計畫應含品質稽核章節。","sup:audit"],
+  ["c14","文件紀錄管理（分類編碼、收發核定、歸檔）","監造單位・廠商",10000000,[],"契約圖說、計畫送審與審查紀錄、檢試驗報告、抽查紀錄、會議紀錄、日報表、照片等系統化編碼建檔，防止失效文件誤用。",""],
+  ["c7","告示牌內容維護更新","廠商／機關",0,[],"內容正確、字體清晰；破損老舊即時更新，變動即時修正並摘要公告變動原因。","pub:sign"]]},
+ {stage:"五、變更、異常與進度處理",steps:[
+  ["d4","變更設計／材料工法變更：修訂管理標準與停留點","監造單位・廠商",1500000,[],"變更涉及材料或工法時，即時修訂品質管理標準、施工抽查標準與檢驗停留點，並配合修訂品質／監造計畫後再施工。",""],
+  ["d1","工期展延申請與進度修訂","廠商申請→監造審查→專案管理審定→機關核定",1500000,[],"非可歸責廠商致要徑受影響，檢具事證書面申請；核定後修訂預定進度表。","pub:prog"],
+  ["d2","趕工計畫提報核定","機關檢討／廠商提報→監造審查→機關核定",1500000,[],"非廠商責任或縮減工期具效益者，機關得訂趕工期限目標及方案。","pub:prog"],
+  ["d3","廠商責任落後：暫停／恢復估驗付款","主辦機關",1500000,[],"落後達契約幅度經通知未積極改善，得暫停估驗計價款；趕工計畫核可實施且改善者得恢復核發。",""]]},
+ {stage:"六、工程施工查核（三級品管）",steps:[
+  ["e1","查核小組查核（告示牌列入查核項目）","工程施工查核小組",1500000,[],"小型工程（公告金額以上未達 1,000 萬元）以標「小」項目為查核重點，仍依契約查察；監造計畫、停留點、抽查紀錄與監造報表為重點查核文件。",""],
+  ["e2","品質缺失扣點紀錄（分別扣點、無連坐）","查核小組",1500000,["e1"],"承攬／專案管理／監造分別歸屬；廠商缺失而專案管理或監造未查證者，依 4.01.31、4.01.33 或 4.02.17、4.02.19 扣點。","pub:deduct"],
+  ["e3","查核缺失改善與複驗追蹤結案","廠商改善・監造確認・機關追蹤",1500000,["e2"],"缺失追蹤改善紀錄應完整確實，改善成果經監造確認後結案。","site:defects"]]},
+ {stage:"七、竣工、驗收與移交",steps:[
+  ["f4","竣工查驗、設備整體試運轉與點交訓練","監造監督・廠商辦理・機關驗收",0,["c5"],"機電設備測試及試運轉監督、竣工查驗缺失改善；試運轉合格後點交、操作手冊與教育訓練。",""],
+  ["f1","竣工圖表、結算明細表審查，協辦驗收","監造審查・機關核定",0,["f4"],"監造審查竣工圖表、工程結算明細表及契約所載結算資料，協辦驗收作業。","sup:review"],
+  ["f5","文件紀錄移轉業主與存檔","監造單位・廠商→主辦機關",10000000,[],"完工後依文件紀錄管理系統移轉應交文件紀錄，規劃最終存檔位置與年限。",""],
+  ["f2","品管／監造現場人員竣工異動登錄","廠商／監造函報・機關填報系統",20000000,[],"工程竣工時函請機關上網登錄異動，俾其他工程登錄人員。","pub:staff"],
+  ["f3","結算資料填報資訊網路系統","主辦機關",1500000,["f1"],"填具結算驗收證明文件後 20 日內，將結算資料填報工程會指定系統。",""]]}
 ];
 
 var DEDUCT_CATALOG = [
@@ -353,8 +484,8 @@ var DEDUCT_CATALOG = [
 
 function blankDB(){
   return migrateDB({v:1,cases:[],schedules:[],workers:[],photos:[],quotes:[],finance:[],daily:[],checks:[],defects:[],
-    plans:[],services:JSON.parse(JSON.stringify(SEED_SERVICES)),checkTemplates:seedCheckTemplates(),defectSeq:0,
-    pw:{signboard:[],qcStaff:[],qcPlan:[],progress:[],deduction:[]},flow:{},
+    plans:[],services:JSON.parse(JSON.stringify(SEED_SERVICES)),checkTemplates:seedCheckTemplates(),defectSeq:0,progressEntries:[],
+    pw:{signboard:[],qcStaff:[],qcPlan:[],progress:[],deduction:[],supPlan:[],supStaff:[],review:[],spot:[],supDaily:[],qualityAudit:[]},flow:{},
     accounts:[],session:null,settings:{company:"",apiProvider:"openai",apiKey:"",apiModel:""}});
 }
 var DB = loadDB();
@@ -367,8 +498,8 @@ function loadDB(){
   return blankDB();
 }
 /* 依更新時間合併備份：save 時比對快照，只替有變動的紀錄蓋 updatedAt */
-var COLLS=["cases","schedules","workers","photos","quotes","finance","daily","checks","defects","plans","services","accounts","checkTemplates"];
-var PW_COLLS=["signboard","qcStaff","qcPlan","progress","deduction"];
+var COLLS=["cases","schedules","workers","photos","quotes","finance","daily","checks","defects","plans","services","accounts","checkTemplates","progressEntries"];
+var PW_COLLS=["signboard","qcStaff","qcPlan","progress","deduction","supPlan","supStaff","review","spot","supDaily","qualityAudit"];
 function collLists(db){
   var out=COLLS.map(function(k){return db[k]||[];});
   PW_COLLS.forEach(function(k){ out.push((db.pw&&db.pw[k])||[]); });
@@ -400,14 +531,15 @@ function tierOf(amount){
   if(a>=200000000) return {key:"huge",label:"巨額工程（2 億以上）",sign:"500 × 320 cm",plan:true,qc:true,full:true};
   if(a>=50000000)  return {key:"audit",label:"查核金額以上（5,000 萬以上）",sign:"300 × 170 cm",plan:true,qc:true,full:true};
   if(a>=20000000)  return {key:"qc",label:"2,000 萬以上（應置品管人員）",sign:"120 × 75 cm",plan:true,qc:true,full:false};
-  if(a>=1500000)   return {key:"plan",label:"150 萬以上（應訂品質計畫）",sign:"120 × 75 cm",plan:true,qc:false,full:false};
-  return {key:"small",label:"未達 150 萬",sign:"120 × 75 cm",plan:false,qc:false,full:false};
+  if(a>=10000000)  return {key:"tenM",label:"1,000 萬以上（整體＋分項計畫）",sign:"120 × 75 cm",plan:true,qc:false,full:false};
+  if(a>=1500000)   return {key:"plan",label:"公告金額以上（150 萬以上）",sign:"120 × 75 cm",plan:true,qc:false,full:false};
+  return {key:"small",label:a>0?"未達公告金額（150 萬）":"未填工程金額",sign:"120 × 75 cm",plan:false,qc:false,full:false};
 }
 function tierBadges(c){
-  var t = tierOf(c.amount);
+  var amount=(Number(c.amount)||Number(c.budget)||0),t=tierOf(amount);
   var h = '<span class="tag amber">'+esc(t.label)+'</span> ';
-  h += '<span class="tag '+(t.plan?"blue":"gray")+'">品質計畫'+(t.plan?"應訂":"免")+'</span> ';
-  h += '<span class="tag '+(t.qc?"blue":"gray")+'">品管人員'+(t.qc?(t.full?"專職":"應置"):"免")+'</span> ';
+  h += '<span class="tag '+(t.plan?"blue":"gray")+'">監造／品質計畫'+(t.plan?"應訂":"參採")+'</span> ';
+  h += '<span class="tag '+(t.qc?"blue":"gray")+'">品管人員'+(t.qc?(t.full?"專職":"應置"):"免強制")+'</span> ';
   h += '<span class="tag gray">告示牌 '+t.sign+'</span>';
   return h;
 }
@@ -446,7 +578,7 @@ async function hashPw(pw){
 }
 
 /* ---- UI 狀態 ---- */
-var UI = {view:"overview",qcTab:"daily",pwTab:"flow",pwCase:"",caseQ:"",schedFilter:"all",photoCat:"all",checkDisc:"全部",checkCase:"",
+var UI = {view:"overview",qcTop:"overview",qcTab:"daily",supTab:"plan",pwTab:"flow",pwCase:"",caseQ:"",schedFilter:"all",photoCat:"all",checkDisc:"全部",checkCase:"",tierAmount:"",flowOverride:"",
   calc:{},quoteDraft:null,deductDraft:null,signDraft:null,aiOut:"",aiTpl:"progress",planOpen:""};
 var formHandler = null, sureHandler = null;
 function toast(msg){
@@ -498,7 +630,7 @@ function workerOpts(includeEmpty){
   return includeEmpty ? [["","（未指派）"]].concat(o) : o;
 }
 function statusTag(s){
-  var map={"進行中":"blue","未開始":"gray","已完成":"green","已結案":"green","待改善":"red","改善中":"amber","逾期":"red","有不合格":"red","待確認":"amber","已打卡":"green","已回報":"green","待審":"amber","核定":"green","退回":"red","登錄中":"green","已解除":"gray","草稿":"gray","已送出":"blue","已核准":"green","暫停":"amber"};
+  var map={"進行中":"blue","未開始":"gray","待開工":"gray","已完成":"green","已完工":"green","已結案":"green","待改善":"red","改善中":"amber","待複驗":"amber","作廢":"gray","逾期":"red","有不合格":"red","待確認":"amber","已打卡":"green","已回報":"green","待審":"amber","核定":"green","退回":"red","登錄中":"green","已解除":"gray","草稿":"gray","已送出":"blue","已核准":"green","暫停":"amber","監造提報":"blue","機關審查中":"amber","機關核定":"green","退回修正":"red","修訂中":"amber","報機關審查":"amber","已填報工程會系統":"green","異動／竣工解職":"gray","已送審":"blue","審查中":"amber","審查通過":"green","待抽查":"amber","合格":"green","不合格":"red","已放行":"green","已填報":"blue","機關備查":"green","已通知":"blue","稽核中":"amber","待矯正":"red","待複查":"amber","報審中":"amber","核可已設置":"green","內容已更新":"green","報監造審查":"amber","廠商提報":"blue","監造審查中":"amber","廠商提送":"blue","監造審查":"amber","專案管理審定":"blue","主辦機關核定":"green","主辦機關備查":"green","查核紀錄":"amber","缺失改善中":"amber","已複驗結案":"green"};
   return '<span class="tag '+(map[s]||"gray")+'">'+esc(s)+'</span>';
 }
 function printHTML(title, body){
@@ -522,7 +654,7 @@ function renderAuth(){
   if(DB.accounts.length===0){
     app.innerHTML = '<div class="authwrap"><div class="authcard">'+
       '<div class="brand" style="border:0;margin:0;padding:0"><div class="mark">工</div><div><b>工程工地管理（公版）</b><span>靜態公版・資料存自己的瀏覽器</span></div></div>'+
-      '<h1>首次使用：建立管理員帳號</h1><p class="muted small">建立後即可新增案件、排程、師傅與品管表單；之後可在「設定」新增主任、師傅、業主等本機帳號分權限使用。</p>'+
+      '<h1>首次使用：建立管理員帳號</h1><p class="muted small">建立後即可新增案件、排程、師傅與品管監造表單；之後可在「設定」新增主任、師傅、業主等本機帳號分權限使用。</p>'+
       '<form id="setupForm">'+
       fld("管理員姓名", inp("name","","text",'required placeholder="例如：王主任"'))+
       fld("帳號", inp("username","","text",'required autocomplete="username" placeholder="例如：admin"'))+
@@ -559,11 +691,15 @@ function logout(){ DB.session=null; save(); render(); }
 /* ================= 主框架 ================= */
 var NAV = [
  ["overview","總覽","▦",""],["cases","案件","▤",""],["schedules","排程派工","◷",""],["workers","師傅名冊","⚒",""],
- ["photos","施工照片","▣","現場"],["qc","品管中心","✓","現場"],["pw","公共工程","§","現場"],
+ ["photos","施工照片","▣","現場"],["qc","品管監造中心","✓","品管監造"],
  ["quotes","報價單","$","經營"],["finance","材料收支","⇄","經營"],["calc","施工計算","∑","經營"],
  ["ai","AI 草稿助理","✎","工具"],["settings","設定與帳號","⚙","工具"]
 ];
-function go(view){ UI.view=view; render(); window.scrollTo(0,0); }
+function go(view){
+  if(view==="pw"){ UI.qcTop="public"; view="qc"; }
+  if(view==="qc"&&!canManage()){ UI.qcTop="site"; if(["daily","check","defect","plan","rebar","progress"].indexOf(UI.qcTab)<0) UI.qcTab="progress"; }
+  UI.view=view; render(); window.scrollTo(0,0);
+}
 function render(){
   var m = me();
   if(!m){ renderAuth(); return; }
@@ -579,8 +715,8 @@ function render(){
     '<div class="who">'+esc(m.name)+'（'+ROLES[m.role]+'）<br><span class="tiny">資料只存在此瀏覽器</span><br>'+
     '<button class="btn ghost sm" style="margin-top:8px" onclick="logout()">登出／切換帳號</button></div></aside>';
   var bottom = '<nav class="bottomnav">'+
-    [["overview","總覽","▦"],["cases","案件","▤"],["schedules","排程","◷"],["qc","品管","✓"],["more","更多","≡"]].map(function(n){
-      var on = UI.view===n[0] || (n[0]==="more" && ["workers","photos","pw","quotes","finance","calc","ai","settings"].indexOf(UI.view)>=0);
+    [["overview","總覽","▦"],["cases","案件","▤"],["schedules","排程","◷"],["qc","監造","✓"],["more","更多","≡"]].map(function(n){
+      var on = UI.view===n[0] || (n[0]==="more" && ["workers","photos","quotes","finance","calc","ai","settings"].indexOf(UI.view)>=0);
       return '<button class="'+(on?"on":"")+'" onclick="'+(n[0]==="more"?"openMore()":"go('"+n[0]+"')")+'"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
     }).join("")+'</nav>';
   var views={overview:vOverview,cases:vCases,schedules:vSchedules,workers:vWorkers,photos:vPhotos,
@@ -588,7 +724,7 @@ function render(){
   document.getElementById("app").innerHTML = '<div class="shell">'+side+'<main class="main">'+(views[UI.view]||vOverview)()+'</main></div>'+bottom;
 }
 function openMore(){
-  var items = NAV.filter(function(n){ return ["workers","photos","pw","quotes","finance","calc","ai","settings"].indexOf(n[0])>=0 && (canFinance()||(n[0]!=="quotes"&&n[0]!=="finance")); });
+  var items = NAV.filter(function(n){ return ["workers","photos","quotes","finance","calc","ai","settings"].indexOf(n[0])>=0 && (canFinance()||(n[0]!=="quotes"&&n[0]!=="finance")); });
   openModal("更多功能", items.map(function(n){
     return '<button class="navbtn" onclick="closeModal();go(\''+n[0]+'\')"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
   }).join("")+'<button class="navbtn" onclick="closeModal();logout()"><span class="ic">⇥</span>登出／切換帳號</button>');
@@ -616,15 +752,60 @@ function openDefects(){
     if(ao!==bo) return ao-bo; return (a.due||"9999")<(b.due||"9999")?-1:1;
   });
 }
+function flowStepByKey(key){
+  var found=null;
+  FLOW_STAGES.forEach(function(ph){ ph.steps.forEach(function(st){ if(st[0]===key) found=st; }); });
+  return found;
+}
+function flowChecks(caseId){
+  var checks=Object.assign({},DB.flow[caseId]||{});
+  checks.c1=DB.checks.some(function(ch){
+    return ch.caseId===caseId&&ch.items.some(function(i){return ["合格","不合格","不適用"].indexOf(i.result)>=0;});
+  });
+  return checks;
+}
 function flowProgress(caseId){
-  var total=0,done=0, f=DB.flow[caseId]||{};
-  FLOW_STAGES.forEach(function(s){ s.steps.forEach(function(st){ total++; if(f[st[0]]) done++; }); });
-  return {done:done,total:total,pct:total?Math.round(done/total*100):0};
+  var c=DB.cases.find(function(x){return x.id===caseId;})||{};
+  var amount=Number(c.amount)||Number(c.budget)||0;
+  var checks=flowChecks(caseId),total=0,done=0,phases=[];
+  FLOW_STAGES.forEach(function(ph){
+    var steps=ph.steps.filter(function(st){return amount<=0||amount>=st[3];});
+    var phDone=steps.filter(function(st){return checks[st[0]];}).length;
+    total+=steps.length; done+=phDone;
+    phases.push({phase:ph.stage.replace(/^[一二三四五六七]、/,""),done:phDone,total:steps.length});
+  });
+  var PRE_START=[["b6","監造計畫核定函送廠商",1500000],["b7","監造組織與人員登錄",1500000],
+    ["b1","整體品質計畫核定",1500000],["b9","整體施工計畫核定",1500000],
+    ["b2","品管人員登錄",20000000],["b3","預定進度表核定",1500000],
+    ["b10","材料設備送審與檢試驗管制總表",1500000],["b4","告示牌設置",0]];
+  var preMissing=c.workType==="公共工程"?PRE_START.filter(function(x){
+    return amount>=x[2]&&!checks[x[0]];
+  }).map(function(x){return {key:x[0],title:x[1]};}):[];
+  return {done:done,total:total,pct:total?Math.round(done/total*100):0,phases:phases,preMissing:preMissing,checks:checks,amount:amount};
 }
 function setFlow(caseId, stepId, val){
   if(!caseId) return;
   if(!DB.flow[caseId]) DB.flow[caseId]={};
   DB.flow[caseId][stepId]=!!val; save();
+}
+function toggleFlow(caseId,stepId,checked,el){
+  var c=DB.cases.find(function(x){return x.id===caseId;})||{};
+  var amount=Number(c.amount)||Number(c.budget)||0;
+  var step=flowStepByKey(stepId),checks=flowChecks(caseId);
+  if(checked&&step){
+    var missing=(step[4]||[]).filter(function(k){
+      var req=flowStepByKey(k);
+      return req&&(amount<=0||amount>=req[3])&&!checks[k];
+    });
+    if(missing.length&&UI.flowOverride!==stepId){
+      UI.flowOverride=stepId;
+      if(el) el.checked=false;
+      toast("前置步驟尚未完成："+missing.map(function(k){return flowStepByKey(k)[1];}).join("、")+"。確認屬契約例外或已另行辦理，再點一次勾選。");
+      render(); return;
+    }
+  }
+  UI.flowOverride="";
+  setFlow(caseId,stepId,checked); render();
 }
 
 
@@ -702,9 +883,10 @@ function pinnedChecks(caseId){
 function syncFlowForCase(caseId){
   if(!caseId) return;
   if(!DB.flow[caseId]) DB.flow[caseId]={};
-  DB.flow[caseId].f31=DB.checks.some(function(c){return c.caseId===caseId;});
+  DB.flow[caseId].c1=DB.checks.some(function(c){return c.caseId===caseId&&c.items.some(function(i){
+    return ["合格","不合格","不適用"].indexOf(i.result)>=0;});});
   var defs=DB.defects.filter(function(d){return d.caseId===caseId&&d.status!=="作廢";});
-  DB.flow[caseId].f34=defs.length>0&&defs.every(function(d){return d.status==="已結案";});
+  DB.flow[caseId].c5=defs.length>0&&defs.every(function(d){return d.status==="已結案";});
 }
 function defectWriteback(d){
   var c=DB.checks.find(function(x){return x.id===(d.checkId||d.fromCheck);});
@@ -754,9 +936,9 @@ function vOverview(){
         (x.d.overdue?' '+statusTag("逾期"):"")+
         '<div class="small muted">'+esc(x.c.date)+'・'+esc(caseName(x.c.caseId))+'・完成率 '+x.d.pct+'%（'+x.d.filled+'/'+x.d.total+'）'+
         (x.d.failOpen?'・<b style="color:var(--danger)">不合格待改善 '+x.d.failOpen+' 項</b>':"")+'</div>'+
-        '<div class="row" style="margin-top:6px"><button class="btn ghost sm" onclick="UI.qcTab=\'check\';UI.checkDisc=\''+esc(x.c.discipline||"未分類")+'\';go(\'qc\')">前往品管中心</button></div></div>';
+        '<div class="row" style="margin-top:6px"><button class="btn ghost sm" onclick="UI.checkDisc=\''+esc(x.c.discipline||"未分類")+'\';goQC(\'site\',\'inspection\')">前往品管監造中心</button></div></div>';
       }).join("")
-      :'<p class="small muted">目前沒有未完成的自主檢查。到「品管中心／自主檢查」依土建、消防、機電、職安衛分類選範本建表。</p>')+
+      :'<p class="small muted">目前沒有未完成的自主檢查。到「品管監造中心／現場品管／自主檢查」依土建、消防、機電、職安衛分類選範本建表。</p>')+
     '</div>';
   if(od.length||odDef.length){
     h+='<div class="card"><h2>⚠ 逾期置頂</h2>'+
@@ -774,6 +956,15 @@ function vOverview(){
       '<div class="small muted">施工進度 '+(Number(c.progress)||0)+'%・品管流程 '+fp.done+'/'+fp.total+'</div>'+
       '<div class="bar"><i style="width:'+(Number(c.progress)||0)+'%"></i></div></div>';
     }).join(""):'<div class="empty">尚無案件</div>')+'</div></div>';
+  if(canManage()){
+    var qAlerts=qcAlerts();
+    h+='<div class="card"><div class="row between"><h2 style="margin:0">品管監造待辦</h2>'+
+      '<button class="btn ghost sm" onclick="goQC(\'overview\')">流程總覽</button></div>'+
+      '<p class="small muted">監造待辦（送審／抽查／稽核）<b>'+supOpenCount()+'</b> 件・品管警示 <b>'+qAlerts.length+'</b> 件</p>'+
+      (qAlerts.length?qAlerts.slice(0,5).map(function(a){
+        return '<button type="button" class="item'+(a.severity>=3?" overdue":"")+'" style="width:100%;text-align:left;cursor:pointer" onclick="goQC(\''+a.top+'\',\''+a.module+'\',\''+a.caseId+'\')"><b>'+esc(a.text)+'</b> ›</button>';
+      }).join(""):'<p class="small muted">目前沒有逾期或未辦警示。</p>')+'</div>';
+  }
   if(canFinance()){
     h+='<div class="grid g3"><div class="kpi"><div class="n">'+money(inc)+'</div><div class="t">累計收入</div></div>'+
       '<div class="kpi"><div class="n">'+money(exp)+'</div><div class="t">累計支出（材料／工資）</div></div>'+
@@ -793,12 +984,11 @@ function vCases(){
   if(!list.length) return h+'<div class="empty">尚無案件'+(me().role==="worker"?"（師傅只看指派給自己的案件）":me().role==="viewer"?"（業主只看管理員指定的案件）":"，點右上「新增案件」開始")+'</div>';
   return h+list.map(function(c){
     var fp=flowProgress(c.id);
-    var preDone=["f21","f22","f23","f24"].every(function(s){return (DB.flow[c.id]||{})[s];});
     return '<div class="item"><div class="row between"><span class="title" style="font-size:16.5px">'+esc(c.name)+'</span>'+statusTag(c.status)+'</div>'+
-    '<div class="small muted">'+esc(c.client||"")+(c.address?"・"+esc(c.address):"")+(c.startDate?"・"+esc(c.startDate)+" ~ "+esc(c.endDate||""):"")+'</div>'+
-    (me().role!=="worker"?'<div style="margin:6px 0"><b>'+money(c.amount)+'</b> '+tierBadges(c)+'</div>':"")+
+    '<div class="small muted"><span class="tag '+(c.workType==="公共工程"?"amber":"gray")+'">'+esc(c.workType||"一般工程")+'</span> '+esc(c.client||"")+(c.address?"・"+esc(c.address):"")+(c.startDate?"・"+esc(c.startDate)+" ~ "+esc(c.endDate||""):"")+'</div>'+
+    (me().role!=="worker"?'<div style="margin:6px 0"><b>'+money(caseAmount(c))+'</b> '+tierBadges(c)+'</div>':"")+
     '<div class="small">施工進度 <b>'+(Number(c.progress)||0)+'%</b>・品管流程 '+fp.done+'/'+fp.total+
-    (c.status==="進行中"&&!preDone?' <span class="tag red">開工前事項未完成</span>':"")+'</div>'+
+    (c.status==="進行中"&&fp.preMissing.length?' <span class="tag red">開工前未辦 '+fp.preMissing.length+' 項</span>':"")+'</div>'+
     '<div class="bar" style="margin:6px 0"><i style="width:'+(Number(c.progress)||0)+'%"></i></div>'+
     '<div class="small muted" style="margin-top:4px">自檢：'+disciplineStats(c.id).filter(function(st){return st.discipline!=="未分類"||st.records;}).map(function(st){
         return esc(st.discipline)+' '+st.records+' 筆'+(st.failOpen?'（不合格 '+st.failOpen+'）':"")+(st.overdue?'（逾期 '+st.overdue+'）':"");
@@ -806,28 +996,50 @@ function vCases(){
     (c.notes?'<div class="small muted">'+esc(c.notes)+'</div>':"")+
     '<div class="row" style="margin-top:8px">'+
       (canEdit()&&me().role!=="worker"?'<button class="btn ghost sm" onclick="editCase(\''+c.id+'\')">編輯</button>':"")+
-      '<button class="btn ghost sm" onclick="UI.pwCase=\''+c.id+'\';UI.pwTab=\'flow\';go(\'pw\')">品管流程</button>'+
-      '<button class="btn ghost sm" onclick="UI.qcTab=\'check\';UI.checkCase=\''+c.id+'\';UI.checkDisc=\'全部\';go(\'qc\')">自主檢查</button>'+
+      '<button class="btn ghost sm" onclick="goQC(\'public\',\'flow\',\''+c.id+'\')">品管流程</button>'+
+      '<button class="btn ghost sm" onclick="UI.checkDisc=\'全部\';goQC(\'site\',\'inspection\',\''+c.id+'\')">自主檢查</button>'+
       '<button class="btn ghost sm" onclick="caseReport(\''+c.id+'\')">列印報告</button>'+
       (canEdit()&&me().role!=="worker"?'<button class="btn danger sm" onclick="delItem(\'cases\',\''+c.id+'\',\''+'這筆紀錄'+'\')">刪除</button>':"")+
     '</div></div>';
   }).join("");
 }
 function editCase(id){
-  var c=DB.cases.find(function(x){return x.id===id;})||{name:"",client:"",address:"",amount:"",contractor:"",supervisor:"",startDate:today(),endDate:"",status:"進行中",progress:0,notes:""};
+  var c=DB.cases.find(function(x){return x.id===id;})||{name:"",workType:"一般工程",client:"",address:"",amount:"",budget:"",contractor:"",supervisor:"",startDate:today(),endDate:"",status:"待開工",progress:0,notes:""};
   openForm(id?"編輯案件":"新增案件",
     fld("案件名稱 *",inp("name",c.name,"text","required"))+
-    '<div class="frow">'+fld("業主／主辦機關",inp("client",c.client))+fld("工程金額（元）",inp("amount",c.amount,"number",'min="0" placeholder="填寫後自動判級距"'))+'</div>'+
-    fld("工地地址",inp("address",c.address))+
+    fld("工程類型 *（公共工程套用監造／品管法規必填）",sel("workType",["一般工程","公共工程"],c.workType||"一般工程"))+
+    '<div class="notice blue">公共工程必填：主辦機關、工程地點、工程金額；非「待開工」另須施工廠商、監造單位、開工日與預計完工日。缺漏時系統會擋下儲存並列出項目。</div>'+
+    '<div class="frow">'+fld("業主／主辦機關",inp("client",c.client))+fld("工程地點／工地地址",inp("address",c.address))+'</div>'+
+    '<div class="frow">'+fld("工程金額（元）",inp("amount",c.amount,"number",'min="0" placeholder="填寫後自動判級距"'))+
+    fld("預算金額（元，選填）",inp("budget",c.budget,"number",'min="0"'))+'</div>'+
+    '<p class="small muted">150 萬監造／品質計畫、1,000 萬章節級距、2,000 萬品管人員、5,000 萬專職與品質稽核；未填工程金額時以預算判斷。</p>'+
     '<div class="frow">'+fld("施工廠商",inp("contractor",c.contractor))+fld("監造單位",inp("supervisor",c.supervisor))+'</div>'+
     '<div class="frow">'+fld("開工日期",inp("startDate",c.startDate,"date"))+fld("預定完工",inp("endDate",c.endDate,"date"))+'</div>'+
-    '<div class="frow">'+fld("狀態",sel("status",["未開始","進行中","暫停","已完成","已結案"],c.status))+
+    '<div class="frow">'+fld("狀態",sel("status",["待開工","未開始","進行中","暫停","已完工","已完成","已結案"],c.status))+
     fld("施工進度 %",inp("progress",c.progress,"number",'min="0" max="100"'))+'</div>'+
     fld("備註",'<textarea name="notes">'+esc(c.notes)+'</textarea>'),
     function(o){
-      o.amount=Number(o.amount)||0; o.progress=Math.max(0,Math.min(100,Number(o.progress)||0));
+      o.amount=Number(o.amount)||0; o.budget=Number(o.budget)||0;
+      o.progress=Math.max(0,Math.min(100,Number(o.progress)||0));
+      var missing=[];
+      if(!o.name.trim()) missing.push("案件名稱");
+      optDateField(o,"startDate","開工日",missing);
+      optDateField(o,"endDate","預計完工日",missing);
+      dateOrderField(o,"startDate","endDate","開工日","預計完工日",missing);
+      if(o.workType==="公共工程"){
+        if((o.amount||o.budget)<=0) missing.push("工程金額／預算金額（判斷監造與品管級距）");
+        if(!o.client.trim()) missing.push("工程主辦機關");
+        if(!o.address.trim()) missing.push("工程地點／工地地址");
+        if(["待開工","未開始"].indexOf(o.status)<0){
+          if(!o.contractor.trim()) missing.push("施工廠商");
+          if(!o.supervisor.trim()) missing.push("監造單位");
+          needDateField(o,"startDate","開工日",missing);
+          needDateField(o,"endDate","預計完工日",missing);
+        }
+      }
+      if(missingToast(missing,"案件資料尚缺必填")) return;
       if(id){ Object.assign(c,o); } else { o.id=uid(); DB.cases.push(o); }
-      save(); closeModal(); render(); toast("案件已儲存，級距："+tierOf(o.amount).label);
+      save(); closeModal(); render(); toast("案件已儲存，級距："+tierOf(o.amount||o.budget).label);
     });
 }
 function caseReport(id){
@@ -836,7 +1048,7 @@ function caseReport(id){
   var defs=DB.defects.filter(function(d){return d.caseId===id;});
   var photos=DB.photos.filter(function(p){return p.caseId===id;});
   printHTML("案件報告："+c.name,
-    "<table><tr><th>業主／主辦機關</th><td>"+esc(c.client)+"</td><th>工程金額</th><td>"+money(c.amount)+"</td></tr>"+
+    "<table><tr><th>業主／主辦機關</th><td>"+esc(c.client)+"</td><th>工程金額</th><td>"+money(caseAmount(c))+"</td></tr>"+
     "<tr><th>地址</th><td>"+esc(c.address)+"</td><th>狀態／進度</th><td>"+esc(c.status)+"／"+(Number(c.progress)||0)+"%</td></tr>"+
     "<tr><th>施工廠商</th><td>"+esc(c.contractor)+"</td><th>監造單位</th><td>"+esc(c.supervisor)+"</td></tr></table>"+
     "<h3>排程（"+sched.length+"）</h3>"+(sched.map(function(s){return "<p>"+esc(s.date)+" "+esc(s.title)+"（"+esc(workerName(s.workerId))+"）"+esc(s.status)+"</p>";}).join("")||"<p>無</p>")+
@@ -852,7 +1064,7 @@ function schedItem(s){
   var od=s.status!=="已完成"&&s.date<today();
   return '<div class="item'+(od?" overdue":"")+'"><div class="row between"><span class="title">'+esc(s.title)+'</span>'+
     (od?statusTag("逾期"):statusTag(s.status))+'</div>'+
-    '<div class="small muted">'+esc(s.date)+(s.time?" "+esc(s.time):"")+'・'+esc(caseName(s.caseId))+'・'+esc(workerName(s.workerId))+'</div>'+
+    '<div class="small muted">'+esc(s.date)+(s.time?" "+esc(s.time):"")+(s.endTime?"–"+esc(s.endTime):"")+(s.trade?"・"+esc(s.trade):"")+'・'+esc(caseName(s.caseId))+'・'+esc(workerName(s.workerId))+'</div>'+
     (s.checkIn?'<div class="small">打卡：'+esc(s.checkIn)+(s.checkOut?" → "+esc(s.checkOut):"")+'</div>':"")+
     (s.report?'<div class="small">回報：'+esc(s.report)+'</div>':"")+
     '<div class="row" style="margin-top:8px">'+
@@ -883,13 +1095,36 @@ function vSchedules(){
   return h+(list.length?list.map(schedItem).join(""):'<div class="empty">尚無排程</div>');
 }
 function editSchedule(id){
-  var s=DB.schedules.find(function(x){return x.id===id;})||{title:"",caseId:"",workerId:"",date:today(),time:"08:00",status:"未開始",report:""};
+  var s=DB.schedules.find(function(x){return x.id===id;})||{title:"",trade:"",caseId:"",workerId:"",date:today(),time:"08:00",endTime:"09:00",status:"未開始",report:""};
   openForm(id?"編輯排程":"新增排程派工",
-    fld("工作項目 *",inp("title",s.title,"text","required"))+
-    '<div class="frow">'+fld("案件",sel("caseId",caseOpts(true),s.caseId))+fld("指派師傅",sel("workerId",workerOpts(true),s.workerId))+'</div>'+
-    '<div class="frow">'+fld("日期",inp("date",s.date,"date"))+fld("時間",inp("time",s.time,"time"))+'</div>'+
-    fld("狀態",sel("status",["未開始","進行中","已完成"],s.status)),
+    fld("派工任務／施工位置 *",inp("title",s.title,"text","required"))+
+    '<div class="frow">'+fld("案件 *",sel("caseId",caseOpts(true),s.caseId))+fld("工種 *",inp("trade",s.trade,"text",'placeholder="水電／木作／泥作…"'))+'</div>'+
+    fld("指派師傅（已派工後必填）",sel("workerId",workerOpts(true),s.workerId))+
+    '<div class="frow">'+fld("派工日期 *",inp("date",s.date,"date"))+fld("狀態",sel("status",["未開始","進行中","已完成","取消"],s.status))+'</div>'+
+    '<div class="frow">'+fld("開始時間 *",inp("time",s.time,"time"))+fld("結束時間 *",inp("endTime",s.endTime||"","time"))+'</div>',
     function(o){
+      var missing=[];
+      if(!o.caseId||!DB.cases.some(function(c){return c.id===o.caseId;})) missing.push("工地案件");
+      needDateField(o,"date","派工日期",missing);
+      if(!o.trade.trim()) missing.push("工種");
+      if(!o.title.trim()) missing.push("派工任務／施工位置");
+      if(!/^\d{2}:\d{2}$/.test(o.time)) missing.push("開始時間");
+      if(!/^\d{2}:\d{2}$/.test(o.endTime)) missing.push("結束時間");
+      if(o.endTime&&o.time&&o.endTime<=o.time) missing.push("結束時間須晚於開始時間");
+      if(o.status!=="未開始"&&o.status!=="取消"&&!o.workerId) missing.push("指派師傅（已派工後必填）");
+      if(missingToast(missing,"排程派工尚缺必填")) return;
+      if(o.workerId&&o.status!=="取消"){
+        var clash=DB.schedules.find(function(x){
+          var xEnd=x.endTime||(x.time?String(Math.min(23,Number(x.time.slice(0,2))+1)).padStart(2,"0")+x.time.slice(2):"");
+          return x.id!==id&&x.workerId===o.workerId&&x.date===o.date&&x.status!=="取消"&&
+            x.time<o.endTime&&xEnd>o.time;
+        });
+        if(clash){
+          toast("派工時間衝突：同一師傅 "+o.date+" "+clash.time+"–"+(clash.endTime||"未填結束")+
+            " 已有排程（"+(clash.trade||"")+" "+clash.title+"），請改派或調整時段");
+          return;
+        }
+      }
       if(id) Object.assign(s,o); else { o.id=uid(); o.checkIn="";o.checkOut="";o.report=""; DB.schedules.push(o); }
       save(); closeModal(); render(); toast("排程已儲存");
     });
@@ -901,7 +1136,10 @@ function reportSched(id){
   openForm("回報進度："+s.title,
     fld("回報內容",'<textarea name="report" placeholder="今日完成事項、問題、需支援事項…">'+esc(s.report||"")+'</textarea>')+
     fld("狀態",sel("status",["進行中","已完成"],s.status==="已完成"?"已完成":"進行中")),
-    function(o){ s.report=o.report; s.status=o.status; save(); closeModal(); render(); toast("已回報"); },"送出回報");
+    function(o){
+      if(!o.report.trim()){ toast("尚缺必填資料：進度回報說明（完成位置／數量或異常）"); return; }
+      s.report=o.report; s.status=o.status; s.reporter=me().name; save(); closeModal(); render(); toast("已回報");
+    },"送出回報");
 }
 
 /* ================= 師傅名冊 ================= */
@@ -950,7 +1188,7 @@ function vPhotos(){
   return h+'<div class="photogrid">'+list.map(function(p){
     return '<div class="photo"><img src="'+safeImg(p.img)+'" alt="'+esc(p.caption||p.category)+'"><div class="cap">'+
     '<span class="tag amber">'+esc(p.category)+'</span> <span class="muted">'+esc(p.date)+'</span>'+
-    '<div>'+esc(caseName(p.caseId))+'</div>'+(p.caption?'<div class="muted">'+esc(p.caption)+'</div>':"")+
+    '<div>'+esc(caseName(p.caseId))+'</div>'+(p.caption?'<div class="muted">'+esc(p.caption)+'</div>':'<div><span class="tag red">待補說明</span></div>')+
     (canEdit()?'<div class="row" style="margin-top:6px"><button class="btn ghost sm" onclick="editPhoto(\''+p.id+'\')">編輯</button>'+
     '<button class="btn danger sm" onclick="delItem(\'photos\',\''+p.id+'\',\'這張照片\')">刪除</button></div>':"")+
     '</div></div>';
@@ -969,7 +1207,7 @@ function uploadPhotos(input){
       DB.photos.push({id:uid(),img:cv.toDataURL("image/jpeg",0.72),category:"施工中",
         caseId:(visibleCases()[0]||{}).id||"",caption:"",date:today()});
       URL.revokeObjectURL(url); done++;
-      if(done===files.length){ save(); render(); toast("已上傳 "+done+" 張照片（已壓縮），可點編輯分類"); }
+      if(done===files.length){ save(); render(); toast("已上傳 "+done+" 張照片（已壓縮），請逐張編輯補案件、日期與說明"); }
     };
     img.src=url;
   });
@@ -980,8 +1218,15 @@ function editPhoto(id){
     '<img src="'+safeImg(p.img)+'" style="width:100%;border-radius:12px;margin-bottom:12px" alt="">'+
     '<div class="frow">'+fld("分類",sel("category",PHOTO_CATS,p.category))+fld("日期",inp("date",p.date,"date"))+'</div>'+
     fld("案件",sel("caseId",caseOpts(true),p.caseId))+
-    fld("說明",inp("caption",p.caption)),
-    function(o){ Object.assign(p,o); save(); closeModal(); render(); toast("照片已更新"); });
+    fld("說明 *（位置／缺失或驗收項目）",inp("caption",p.caption)),
+    function(o){
+      var missing=[];
+      if(!o.caseId) missing.push("工地案件");
+      if(!o.caption.trim()) missing.push("照片說明（位置／缺失或驗收項目）");
+      needDateField(o,"date","拍攝日期",missing);
+      if(missingToast(missing,"施工照片尚缺必填")) return;
+      Object.assign(p,o); save(); closeModal(); render(); toast("照片已更新");
+    });
 }
 function photoReport(){
   var list=DB.photos.slice().sort(function(a,b){return a.date<b.date?-1:1;});
@@ -1080,7 +1325,18 @@ function quoteSetPrice(i,v){ quoteSync(); UI.quoteDraft.items[i].price=Number(v)
 function quoteDelItem(i){ quoteSync(); UI.quoteDraft.items.splice(i,1); renderQuoteForm(); }
 function quoteSave(){
   quoteSync(); var q=UI.quoteDraft;
-  if(!q.title.trim()){ toast("請填報價標題"); return; }
+  var missing=[];
+  if(!q.title.trim()) missing.push("報價標題");
+  if(q.status!=="草稿"){
+    if(!q.client.trim()&&!q.caseId) missing.push("業主／客戶名稱");
+    if(!q.items.length) missing.push("報價明細（至少 1 項）");
+    q.items.forEach(function(i,idx){
+      if(!(Number(i.qty)>0)) missing.push("第 "+(idx+1)+" 項數量（須大於 0）");
+      if(!(Number(i.price)>0)) missing.push("第 "+(idx+1)+" 項單價（送出前須大於 0）");
+      if(!String(i.unit||"").trim()) missing.push("第 "+(idx+1)+" 項單位");
+    });
+  }
+  if(missingToast(missing,"報價單尚缺必填")) return;
   if(q.id){ var old=DB.quotes.find(function(x){return x.id===q.id;}); Object.assign(old,q); }
   else { q.id=uid(); DB.quotes.push(q); }
   UI.quoteDraft=null; save(); closeModal(); render(); toast("報價單已儲存");
@@ -1135,6 +1391,12 @@ function editFinance(id){
     fld("案件",sel("caseId",caseOpts(true),f.caseId))+
     fld("備註",inp("notes",f.notes)),
     function(o){ o.amount=Number(o.amount)||0;
+      var missing=[];
+      if(!(o.amount>0)) missing.push("金額（須大於 0）");
+      if(!o.category.trim()) missing.push("收支類別");
+      if(!o.title.trim()) missing.push("項目");
+      needDateField(o,"date","收支日期",missing);
+      if(missingToast(missing,"收支紀錄尚缺必填")) return;
       if(id) Object.assign(f,o); else { o.id=uid(); DB.finance.push(o); }
       save(); closeModal(); render(); toast("收支已儲存"); });
 }
@@ -1179,12 +1441,22 @@ function renderCalcOut(){
   set("outBrick","牆面積 "+num(cv("bLen",5)*cv("bHei",3))+" ㎡，紅磚約 <b>"+Math.ceil(cv("bLen",5)*cv("bHei",3)*per*1.05)+" 塊</b>（含 5% 損耗，未扣門窗）");
 }
 
-/* ================= 品管中心 ================= */
+/* ================= 品管監造中心 ================= */
 function vQC(){
-  var tabs=[["daily","每日紀錄"],["check","自主檢查"],["defect","缺失追蹤"],["plan","平面圖標記"],["rebar","鋼筋快查"],["progress","施工進度表"]];
-  var h=pageHead("品管中心","每日紀錄・自主檢查・缺失・圖面標記・進度");
+  if(!canManage()) UI.qcTop="site";
+  var topTabs=[["overview","流程總覽"],["supervision","監造作業"],["site","現場品管"],["public","法規與查核"]]
+    .filter(function(t){return canManage()||t[0]==="site";});
+  var h=pageHead("品管監造中心","流程總覽・監造作業・現場品管・法規與查核");
+  h+='<div class="tabs" role="tablist" aria-label="品管監造中心分頁">'+topTabs.map(function(t){
+    return '<button role="tab" aria-selected="'+(UI.qcTop===t[0])+'" class="'+(UI.qcTop===t[0]?"on":"")+
+      '" onclick="UI.qcTop=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join("")+'</div>';
+  if(UI.qcTop==="overview"&&canManage()) return h+qcOverview();
+  if(UI.qcTop==="supervision"&&canManage()) return h+supWorks();
+  if(UI.qcTop==="public"&&canManage()) return h+pwContent();
+  var tabs=[["daily","施工日誌"],["check","自主檢查"],["defect","缺失追蹤"],["plan","平面圖標記"],["rebar","鋼筋快查"],["progress","施工進度表"]];
   h+='<div class="tabs">'+tabs.map(function(t){
-    return '<button class="'+(UI.qcTab===t[0]?"on":"")+'" onclick="UI.qcTab=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join("")+'</div>';
+    return '<button class="'+(UI.qcTab===t[0]?"on":"")+'" onclick="UI.qcTab=\''+t[0]+'\';render()">'+
+      (t[0]==="progress"&&me().role==="viewer"?"進度表":t[1])+'</button>';}).join("")+'</div>';
   if(UI.qcTab==="daily") return h+qcDaily();
   if(UI.qcTab==="check") return h+qcCheck();
   if(UI.qcTab==="defect") return h+qcDefect();
@@ -1200,7 +1472,8 @@ function qcDaily(){
   return h+list.map(function(d){
     return '<div class="item"><div class="row between"><span class="title">'+esc(d.date)+'・'+esc(caseName(d.caseId))+'</span>'+
     '<span class="tag gray">'+esc(d.weather)+'</span></div>'+
-    '<div class="small">出工人數：'+esc(d.workers||"—")+' 人'+(d.machines?"・機具："+esc(d.machines):"")+'</div>'+
+    '<div class="small">出工人數：'+esc(d.workers||"—")+' 人'+(d.manpower?"（"+esc(d.manpower)+"）":"")+
+    (d.supervisor?"・現場負責人："+esc(d.supervisor):"")+(d.machines?"・機具："+esc(d.machines):"")+'</div>'+
     (d.work?'<div class="small">施工項目：'+esc(d.work)+'</div>':"")+
     (d.materials?'<div class="small">進場材料：'+esc(d.materials)+'</div>':"")+
     (d.issues?'<div class="small" style="color:var(--danger)">異常／待辦：'+esc(d.issues)+'</div>':"")+
@@ -1209,16 +1482,30 @@ function qcDaily(){
   }).join("");
 }
 function editDaily(id){
-  var d=DB.daily.find(function(x){return x.id===id;})||{date:today(),caseId:"",weather:"晴",workers:"",machines:"",work:"",materials:"",issues:""};
-  openForm(id?"編輯每日紀錄":"新增每日紀錄",
-    '<div class="frow">'+fld("日期",inp("date",d.date,"date"))+fld("天氣",sel("weather",["晴","陰","雨","颱風停工"],d.weather))+'</div>'+
-    fld("案件",sel("caseId",caseOpts(true),d.caseId))+
-    '<div class="frow">'+fld("出工人數",inp("workers",d.workers,"number",'min="0"'))+fld("機具",inp("machines",d.machines))+'</div>'+
-    fld("施工項目",'<textarea name="work">'+esc(d.work)+'</textarea>')+
+  var d=DB.daily.find(function(x){return x.id===id;})||{date:today(),caseId:UI.pwCase||"",weather:"晴",workers:"",manpower:"",supervisor:me()?me().name:"",machines:"",work:"",materials:"",issues:""};
+  openForm(id?"編輯施工日誌":"新增施工日誌",
+    '<div class="frow">'+fld("紀錄日期 *",inp("date",d.date,"date"))+fld("天氣 *",sel("weather",["晴","陰","雨","颱風停工"],d.weather))+'</div>'+
+    fld("案件 *",sel("caseId",caseOpts(true),d.caseId))+
+    '<div class="frow">'+fld("出工人數",inp("workers",d.workers,"number",'min="0"'))+
+    fld("出工明細（工種／人數）",inp("manpower",d.manpower||""))+'</div>'+
+    '<div class="frow">'+fld("現場負責人 *",inp("supervisor",d.supervisor||""))+fld("機具",inp("machines",d.machines))+'</div>'+
+    fld("今日施作 *（無施工請填停工／無施工原因）",'<textarea name="work">'+esc(d.work)+'</textarea>')+
     fld("進場材料",inp("materials",d.materials))+
     fld("異常／待辦事項",'<textarea name="issues">'+esc(d.issues)+'</textarea>'),
-    function(o){ if(id) Object.assign(d,o); else { o.id=uid(); DB.daily.push(o); }
-      save(); closeModal(); render(); toast("每日紀錄已儲存"); });
+    function(o){
+      var missing=[];
+      if(!o.caseId||!DB.cases.some(function(c){return c.id===o.caseId;})) missing.push("工地案件");
+      needDateField(o,"date","紀錄日期",missing);
+      if(!o.weather.trim()) missing.push("天氣");
+      if(!o.work.trim()) missing.push("今日施作（無施工請填停工／無施工原因）");
+      if(!o.supervisor.trim()) missing.push("現場負責人");
+      if((Number(o.workers)||0)>0&&!o.manpower.trim()) missing.push("出工明細（工種／人數）");
+      if(missingToast(missing,"工地每日紀錄尚缺必填")) return;
+      var dup=DB.daily.some(function(x){return x.id!==id&&x.caseId===o.caseId&&x.date===o.date;});
+      if(dup){ toast("同一案件 "+o.date+" 已有每日紀錄，請編輯既有紀錄，避免重複登錄"); return; }
+      if(id) Object.assign(d,o); else { o.id=uid(); DB.daily.push(o); }
+      save(); closeModal(); render(); toast("施工日誌已儲存");
+    });
 }
 function dailyReport(){
   printHTML("施工日誌彙總", DB.daily.slice().sort(function(a,b){return a.date<b.date?-1:1;}).map(function(d){
@@ -1273,7 +1560,7 @@ function qcCheck(){
       '<div class="small muted"><span class="tag blue">'+esc(c.discipline||"未分類")+'</span> '+
       esc(c.date)+'・'+esc(caseName(c.caseId))+(c.location?'・'+esc(c.location):"")+
       '・檢查人：'+esc(c.inspector||"—")+(c.contractor?'・施工單位：'+esc(c.contractor):"")+'</div>'+
-      '<div class="small" style="margin-top:6px">完成率 <b>'+d.pct+'%</b>（已填 '+d.filled+'/'+d.total+'）'+
+      '<div class="small" style="margin-top:6px">整體結果 '+statusTag(c.status||"草稿")+'・完成率 <b>'+d.pct+'%</b>（已填 '+d.filled+'/'+d.total+'）'+
       (d.fail?'・不合格 '+d.fail+' 項（待改善 '+d.failOpen+'）':"")+'</div>'+
       '<div class="bar" style="margin:6px 0"><i style="width:'+d.pct+'%"></i></div>'+
       '<div>'+c.items.map(function(i){
@@ -1329,6 +1616,11 @@ function editTemplate(id){
       var rec={discipline:o.discipline,name:o.name.trim(),timing:o.timing,
         items:TPL_DRAFT.items.filter(function(i){return i.item.trim();})};
       if(!rec.items.length){ toast("至少保留一個檢查項目"); return; }
+      var tplMissing=[];
+      rec.items.forEach(function(i,idx){
+        if(!String(i.standard||"").trim()) tplMissing.push("第 "+(idx+1)+" 項檢查標準（量化值／容許誤差或判定依據）");
+      });
+      if(missingToast(tplMissing,"自檢表範本尚缺必填")) return;
       if(id) Object.assign(t,rec);
       else { rec.id=uid(); rec.builtin=false; DB.checkTemplates.push(rec); }
       save(); closeModal(); render(); toast("範本已儲存");
@@ -1378,7 +1670,7 @@ function newCheckFromTemplate(tplId){
   var cs=DB.cases.find(function(x){return x.id===caseId;});
   CK_DRAFT={id:"",discipline:t.discipline,templateId:t.id,templateName:t.name,type:t.name,
     date:today(),inspector:me()?me().name:"",caseId:caseId,
-    contractor:cs?(cs.contractor||""):"",location:"",signature:"",
+    contractor:cs?(cs.contractor||""):"",location:"",signature:"",status:"草稿",dueDate:"",responsible:"",
     items:(t.items||[]).map(function(i){
       var n=normalizeCheckItem(i); n.result="待確認"; return n; })};
   openCheckForm("新增自主檢查："+t.discipline+"／"+t.name);
@@ -1403,6 +1695,10 @@ function openCheckForm(title){
     fld("檢查位置",inp("location",d.location,"text",'placeholder="例如：3F 柱牆 C3"'))+'</div>'+
     '<div class="frow">'+fld("檢查日期",inp("date",d.date,"date"))+
     fld("檢查人",inp("inspector",d.inspector))+'</div>'+
+    '<div class="frow">'+fld("整體結果（草稿可先存）",sel("status",["草稿","合格","不合格","待複驗"],d.status||"草稿"))+
+    fld("改善期限（不合格時）",inp("dueDate",d.dueDate||"","date"))+'</div>'+
+    fld("改善負責人／責任單位（不合格時）",inp("responsible",d.responsible||""))+
+    '<div class="notice blue">防呆：正式判定須填檢查位置、檢查人與施工單位；「合格」時每項須判定並填標準與實測值（或備註）；「不合格／待複驗」須有不合格項目、改善負責人與期限。</div>'+
     '<h3>逐項檢查</h3><div id="ckItems"></div>'+
     '<button type="button" class="btn ghost sm" onclick="addCheckItem()">＋ 新增檢查項目</button>'+
     '<h3 style="margin-top:18px">檢查人簽名</h3>'+
@@ -1416,9 +1712,39 @@ function openCheckForm(title){
         discipline:o.discipline,templateName:o.templateName.trim()||CK_DRAFT.templateName,
         type:o.templateName.trim()||CK_DRAFT.templateName,
         caseId:o.caseId,contractor:o.contractor,location:o.location,
-        date:o.date||today(),inspector:o.inspector});
+        date:o.date||today(),inspector:o.inspector,status:o.status||"草稿",
+        dueDate:o.dueDate||"",responsible:o.responsible||""});
       rec.items=CK_DRAFT.items.filter(function(i){return i.item.trim();});
-      if(!rec.items.length){ toast("至少保留一個檢查項目"); return; }
+      var ckMissing=[];
+      needDateField(rec,"date","檢查日期",ckMissing);
+      if(!rec.templateName.trim()) ckMissing.push("範本／工項名稱");
+      if(!rec.items.length) ckMissing.push("檢查項目（至少 1 項）");
+      var ckFails=rec.items.filter(function(i){return i.result==="不合格";});
+      if(rec.status!=="草稿"){
+        if(!rec.location.trim()) ckMissing.push("檢查位置／樓層");
+        if(!rec.inspector.trim()) ckMissing.push("檢查人員");
+        if(!rec.contractor.trim()) ckMissing.push("承攬／施工單位");
+      }
+      if(rec.status==="合格"){
+        if(ckFails.length) ckMissing.push("整體結果不可為合格（仍有不合格項目）");
+        rec.items.forEach(function(i,idx){
+          if(i.result==="待確認") ckMissing.push("第 "+(idx+1)+" 項「"+i.item+"」結果尚未判定");
+          if(i.result==="合格"){
+            if(!String(i.standard||"").trim()) ckMissing.push("第 "+(idx+1)+" 項檢查標準");
+            if(!String(i.measured||"").trim()&&!String(i.note||"").trim())
+              ckMissing.push("第 "+(idx+1)+" 項實測值（或備註說明）");
+          }
+        });
+      }
+      if(rec.status==="不合格"||rec.status==="待複驗"){
+        if(!ckFails.length) ckMissing.push("不合格項目（至少 1 項標示不合格）");
+        if(!rec.responsible.trim()&&!ckFails.some(function(i){return String(i.owner||"").trim();}))
+          ckMissing.push("改善負責人／責任單位");
+        if(!rec.dueDate&&!ckFails.some(function(i){return i.due;})) ckMissing.push("改善期限");
+        optDateField(rec,"dueDate","改善期限",ckMissing);
+        dateOrderField(rec,"date","dueDate","檢查日期","改善期限",ckMissing);
+      }
+      if(missingToast(ckMissing,"檢查表尚缺必填")) return;
       if(CK_SIG_DIRTY){
         var cv=document.getElementById("sigPad");
         if(cv) rec.signature=cv.toDataURL("image/png");
@@ -1533,7 +1859,7 @@ function printCheck(id){
   printHTML("自主檢查表："+(c.discipline||"未分類")+"／"+(c.templateName||c.type),
     "<table><tr><th>案件</th><td>"+esc(caseName(c.caseId))+"</td><th>檢查日期</th><td>"+esc(c.date)+"</td></tr>"+
     "<tr><th>施工單位</th><td>"+esc(c.contractor||"—")+"</td><th>檢查位置</th><td>"+esc(c.location||"—")+"</td></tr>"+
-    "<tr><th>檢查人</th><td>"+esc(c.inspector||"—")+"</td><th>狀態／完成率</th><td>"+d.state+"／"+d.pct+"%（"+d.filled+"/"+d.total+"）</td></tr></table>"+
+    "<tr><th>檢查人</th><td>"+esc(c.inspector||"—")+"</td><th>整體結果／完成率</th><td>"+esc(c.status||"草稿")+"・"+d.state+"／"+d.pct+"%（"+d.filled+"/"+d.total+"）</td></tr></table>"+
     "<table style='margin-top:12px'><tr><th>時機</th><th>檢查項目</th><th>標準</th><th>設計值</th><th>實測值</th><th>結果</th><th>備註／缺失</th></tr>"+
     c.items.map(function(i){
       var df=i.result==="不合格"?defectForCheckItem(c,i):null;
@@ -1558,7 +1884,7 @@ function checkToDefect(id){
       title:(c.templateName||c.type)+"："+i.item,
       caseId:c.caseId,discipline:c.discipline||"未分類",templateName:c.templateName||c.type,
       location:c.location||"",severity:c.discipline==="職安衛"?"重大":"一般",
-      due:i.due||addDays(c.date,7),status:"待改善",assignee:"",owner:i.owner||"",
+      due:i.due||c.dueDate||addDays(c.date,7),foundDate:c.date,status:"待改善",assignee:"",owner:i.owner||c.responsible||"",responsible:i.owner||c.responsible||c.contractor||"",improvement:"",recheckResult:"",recheckDate:"",voidReason:"",
       standard:i.standard||"",measured:i.measured||"",photo:i.photo||"",
       desc:"自主檢查不合格（"+(c.discipline||"未分類")+"／"+(c.templateName||c.type)+"，"+c.date+"）"+
         (i.standard?"；標準："+i.standard:"")+(i.measured?"；實測："+i.measured:"")+
@@ -1590,45 +1916,73 @@ function qcDefect(){
     (d.owner?'・負責人：'+esc(d.owner):"")+(d.assignee?'・負責師傅：'+esc(workerName(d.assignee)):"")+'</div>'+
     (d.standard?'<div class="small muted">標準：'+esc(d.standard)+(d.measured?'・實測：'+esc(d.measured):"")+'</div>':"")+
     (d.desc?'<div class="small">'+esc(d.desc)+'</div>':"")+
+    (d.foundDate?'<div class="small muted">發現日期：'+esc(d.foundDate)+(d.responsible?'・責任單位：'+esc(d.responsible):"")+'</div>':"")+
+    (d.improvement?'<div class="small">改善情形：'+esc(d.improvement)+'</div>':"")+
+    (d.recheckResult?'<div class="small">複驗：'+esc(d.recheckResult)+(d.recheckDate?'（'+esc(d.recheckDate)+'）':"")+'</div>':"")+
+    (d.voidReason?'<div class="small muted">作廢原因：'+esc(d.voidReason)+'</div>':"")+
     (d.photo?'<div style="margin-top:6px"><img class="thumb" src="'+safeImg(d.photo)+'" alt="缺失照片"></div>':"")+
     '<div class="row" style="margin-top:8px">'+
-    (canEdit()&&d.status!=="已結案"?'<button class="btn teal sm" onclick="closeDefect(\''+d.id+'\')">改善完成結案</button>':"")+
+    (canEdit()&&d.status!=="已結案"&&d.status!=="作廢"?'<button class="btn teal sm" onclick="closeDefect(\''+d.id+'\')">改善完成結案</button>':"")+
     (canEdit()?'<button class="btn ghost sm" onclick="editDefect(\''+d.id+'\')">編輯</button>'+
     '<button class="btn danger sm" onclick="delDefect(\''+d.id+'\')">刪除</button>':"")+
     '</div></div>';
   };
   return h+list.map(item).join("")+(closed.length?'<h3 style="margin:16px 0 8px">已結案（'+closed.length+'）</h3>'+closed.map(item).join(""):"");
 }
-function editDefect(id){
+function editDefect(id,presetStatus){
   var d=DB.defects.find(function(x){return x.id===id;})||
-    {title:"",caseId:"",discipline:"未分類",location:"",severity:"一般",due:"",status:"待改善",assignee:"",owner:"",desc:""};
+    {title:"",caseId:UI.pwCase||"",discipline:"未分類",location:"",severity:"一般",foundDate:today(),due:"",status:"待改善",assignee:"",owner:"",responsible:"",desc:"",improvement:"",recheckResult:"",recheckDate:"",voidReason:""};
+  var status=presetStatus||d.status;
   openForm(id?"編輯缺失":"新增缺失",
     fld("缺失標題 *",inp("title",d.title,"text","required"))+
     '<div class="frow">'+fld("案件",sel("caseId",caseOpts(true),d.caseId))+
     fld("分類",sel("discipline",DISCIPLINES.concat(["未分類"]),d.discipline||"未分類"))+'</div>'+
-    '<div class="frow">'+fld("位置",inp("location",d.location||""))+
+    '<div class="frow">'+fld("缺失位置 *",inp("location",d.location||""))+
     fld("嚴重度",sel("severity",["輕微","一般","重大"],d.severity))+'</div>'+
-    '<div class="frow">'+fld("改善期限",inp("due",d.due,"date"))+
-    fld("狀態",sel("status",["待改善","改善中","已結案"],d.status))+'</div>'+
+    '<div class="frow">'+fld("發現日期 *",inp("foundDate",d.foundDate||today(),"date"))+
+    fld("改善期限 *",inp("due",d.due,"date"))+'</div>'+
+    fld("狀態",sel("status",["待改善","改善中","待複驗","已結案","作廢"],status))+
     '<div class="frow">'+fld("負責師傅",sel("assignee",workerOpts(true),d.assignee))+
     fld("負責人（文字）",inp("owner",d.owner||""))+'</div>'+
-    fld("說明",'<textarea name="desc">'+esc(d.desc)+'</textarea>'),
+    fld("責任單位／廠商 *",inp("responsible",d.responsible||d.owner||""))+
+    fld("缺失說明 *",'<textarea name="desc">'+esc(d.desc)+'</textarea>')+
+    fld("改善情形（待複驗／結案必填）",'<textarea name="improvement">'+esc(d.improvement||"")+'</textarea>')+
+    '<div class="frow">'+fld("複驗結果（結案必填）",inp("recheckResult",d.recheckResult||""))+
+    fld("複驗日期（結案必填）",inp("recheckDate",d.recheckDate||"","date"))+'</div>'+
+    fld("作廢原因（作廢必填）",inp("voidReason",d.voidReason||"")),
     function(o){
+      if(me().role==="worker"&&["已結案","作廢"].indexOf(o.status)>=0){
+        toast("權限不足：缺失結案／作廢需工地主任或管理員處理"); return;
+      }
+      var missing=[];
+      if(!o.title.trim()) missing.push("缺失標題");
+      if(o.status!=="作廢"){
+        if(!o.location.trim()) missing.push("缺失位置");
+        if(!o.desc.trim()) missing.push("缺失說明");
+        if(!o.responsible.trim()) missing.push("責任單位／廠商");
+        needDateField(o,"foundDate","發現日期",missing);
+        needDateField(o,"due","改善期限",missing);
+        dateOrderField(o,"foundDate","due","發現日期","改善期限",missing);
+      }
+      if(["待複驗","已結案"].indexOf(o.status)>=0&&!o.improvement.trim()) missing.push("改善情形");
+      if(o.status==="已結案"){
+        if(!o.recheckResult.trim()) missing.push("複驗結果");
+        needDateField(o,"recheckDate","複驗日期",missing);
+        dateOrderField(o,"foundDate","recheckDate","發現日期","複驗日期",missing);
+      }
+      if(o.status==="作廢"&&!o.voidReason.trim()) missing.push("作廢原因");
+      if(missingToast(missing,"缺失追蹤尚缺必填")) return;
+      if(o.status==="已結案") o.closedAt=today();
       if(id){ Object.assign(d,o); defectWriteback(d); syncFlowForCase(d.caseId); }
       else { o.id=uid(); o.no=nextDefectNo(); o.sourceKey=""; o.checkId=""; o.itemName="";
         DB.defects.push(o); syncFlowForCase(o.caseId); }
-      save(); closeModal(); render(); toast("缺失已儲存");
+      save(); closeModal(); render(); toast("缺失已儲存"+(o.status==="已結案"?"並回寫檢查紀錄":""));
     });
 }
 function closeDefect(id){
   var d=DB.defects.find(function(x){return x.id===id;}); if(!d) return;
   if(me().role==="worker"){ toast("師傅可回報改善，結案需主任確認"); return; }
-  d.status="已結案"; d.closedAt=today();
-  defectWriteback(d);
-  syncFlowForCase(d.caseId);
-  save(); render();
-  var open=DB.defects.filter(function(x){return x.caseId===d.caseId&&x.status!=="已結案"&&x.status!=="作廢";}).length;
-  toast("缺失 "+(d.no||"")+" 已結案並回寫檢查紀錄"+(d.caseId&&open===0?"，流程「缺失改善追蹤」自動勾選":""));
+  editDefect(id,"已結案");
 }
 function delDefect(id){
   var d=DB.defects.find(function(x){return x.id===id;});
@@ -1704,8 +2058,8 @@ function qcRebar(){
 }
 function qcProgress(){
   var cases=visibleCases();
-  var h='<p class="small muted">預定進度依開工至預定完工日期線性推估，實際進度取案件填寫值；落後 10% 以上標紅。</p>';
-  if(!cases.length) return h+'<div class="empty">尚無案件</div>';
+  var h='<p class="small muted">預定進度依開工至預定完工日期線性推估，實際進度取案件填寫值；落後 10% 以上標紅。標單項目數量另以累計完成率管制，超量會擋下。</p>';
+  if(!cases.length) return h+'<div class="empty">尚無案件</div>'+progressEntriesHTML();
   return h+cases.map(function(c){
     var planned=0;
     if(c.startDate&&c.endDate){
@@ -1717,27 +2071,45 @@ function qcProgress(){
     (lag>=10?'<span class="tag red">落後 '+lag+'%</span>':lag<=-5?'<span class="tag green">超前 '+(-lag)+'%</span>':'<span class="tag gray">進度正常</span>')+'</div>'+
     '<div class="small muted" style="margin-top:8px">預定 '+planned+'%</div><div class="bar"><i class="plan" style="width:'+planned+'%"></i></div>'+
     '<div class="small muted" style="margin-top:6px">實際 '+actual+'%</div><div class="bar"><i style="width:'+actual+'%"></i></div></div>';
-  }).join("");
+  }).join("")+progressEntriesHTML();
 }
 
-/* ================= 公共工程 ================= */
+/* ================= 法規與查核（公共工程表單） ================= */
 function pwCaseSel(){
   var cases=visibleCases();
-  if(!UI.pwCase && cases.length) UI.pwCase=cases[0].id;
+  if((!UI.pwCase||!cases.some(function(c){return c.id===UI.pwCase;}))&&cases.length) UI.pwCase=cases[0].id;
+  var cur=cases.find(function(c){return c.id===UI.pwCase;});
   return '<div class="card"><div class="frow" style="align-items:end">'+
     fld("選擇案件（表單與流程綁定此案件）",'<select onchange="UI.pwCase=this.value;render()">'+
-      (cases.length?cases.map(function(c){return '<option value="'+c.id+'"'+(c.id===UI.pwCase?" selected":"")+'>'+esc(c.name)+'</option>';}).join(""):'<option value="">尚無案件</option>')+
+      (cases.length?cases.map(function(c){return '<option value="'+c.id+'"'+(c.id===UI.pwCase?" selected":"")+'>'+
+        esc(c.name)+'（'+esc(c.workType||"一般工程")+'・'+money(caseAmount(c))+'）</option>';}).join(""):'<option value="">尚無案件</option>')+
     '</select>')+
-    '<div class="small muted">'+(UI.pwCase?tierBadges(DB.cases.find(function(c){return c.id===UI.pwCase;})||{amount:0}):"請先新增案件")+'</div>'+
-    '</div></div>';
+    '<div class="small muted">'+(cur?tierBadges(cur):"請先新增案件")+'</div>'+
+    '</div>'+
+    (cur&&cur.workType!=="公共工程"?'<p class="notice" style="margin:10px 0 0">本案目前分類為「一般工程」；如屬公共工程，請編輯案件改為「公共工程」，才會套用監造／品管必填門檻與應辦事項。</p>':"")+
+    (cur&&caseAmount(cur)<=0?'<p class="notice" style="margin:10px 0 0">本案尚未填工程金額，無法判斷適用門檻，暫以全部步驟檢核；請先編輯案件填寫工程金額。</p>':"")+
+    '</div>';
 }
-function vPW(){
-  var tabs=[["flow","六階段流程"],["sign","告示牌"],["staff","品管人員登錄"],["plan","品質計畫檢核"],["prog","進度管理"],["deduct","查核扣點"]];
-  var h=pageHead("公共工程流程與表單","依公共工程委員會品管要點整理・表單綁案件並自動回寫流程");
+function pwContent(){
+  var cards=[
+   ["flow","⛓","1 流程總覽與檢核","招標前→開工前→分項進場→施工中→異常→查核→竣工七階段，依金額判適用",""],
+   ["tier","⚖","2 金額級距判斷器","輸入工程金額，判斷公告／1,000 萬／查核／巨額與監造、品質計畫章節",""],
+   ["plan","✓","3 品質計畫檢核表","依綱要金額級距自動列整體／分項品質計畫應含章節勾選",visiblePwCount("qcPlan")+" 張"],
+   ["staff","◉","4 品管人員登錄表","附表一概念：資格證號、專職、登錄／異動／竣工狀態",visiblePwCount("qcStaff")+" 張"],
+   ["sign","▤","5 工程告示牌產生器","依級距帶規格與應填欄位，一般／建築物切換，中英對照預覽列印",visiblePwCount("signboard")+" 張"],
+   ["prog","▥","6 進度管理表單","預定進度提送檢核、更新／預測／展延修訂／趕工，含審查核定狀態流",visiblePwCount("progress")+" 筆"],
+   ["deduct","!","7 查核扣點紀錄表","114.10 版常見項目勾選缺失、扣點級距、分別歸屬自動加總",visiblePwCount("deduction")+" 張"]];
+  var titles={flow:"公共工程流程總覽",tier:"金額級距判斷器",sign:"工程告示牌產生器",
+    staff:"品管人員登錄表",plan:"品質計畫檢核表",prog:"進度管理表單",deduct:"查核扣點紀錄表"};
+  var h='<div class="modulegrid" role="tablist" aria-label="公共工程模組">'+cards.map(function(c){
+    return '<button type="button" role="tab" aria-selected="'+(UI.pwTab===c[0])+'" class="modulecard'+(UI.pwTab===c[0]?" on":"")+
+     '" onclick="UI.pwTab=\''+c[0]+'\';render()"><b>'+esc(c[1]+" "+c[2])+
+     (c[4]?' <span class="tag gray">'+esc(c[4])+'</span>':"")+'</b><span>'+esc(c[3])+'</span></button>';
+  }).join("")+'</div>';
+  h+='<h2 style="font-size:19px;margin:4px 0 10px">'+esc(titles[UI.pwTab]||titles.flow)+'</h2>';
+  if(UI.pwTab==="tier") return h+tierModule();
   h+=pwCaseSel();
-  h+='<div class="tabs">'+tabs.map(function(t){
-    return '<button class="'+(UI.pwTab===t[0]?"on":"")+'" onclick="UI.pwTab=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join("")+'</div>';
-  if(!UI.pwCase) return h+'<div class="empty">請先到「案件」新增案件（填工程金額判斷級距）</div>';
+  if(!UI.pwCase) return h+'<div class="empty">請先到「案件」新增案件（填工程金額判斷級距）</div>'+officialLinksHTML();
   if(UI.pwTab==="flow") return h+pwFlow();
   if(UI.pwTab==="sign") return h+pwSign();
   if(UI.pwTab==="staff") return h+pwStaff();
@@ -1745,51 +2117,169 @@ function vPW(){
   if(UI.pwTab==="prog") return h+pwProg();
   return h+pwDeduct();
 }
+function vPW(){ UI.qcTop="public"; return vQC(); }
+function flowLinkButton(link){
+  if(!link) return "";
+  var parts=link.split(":");
+  var labels={"sup:plan":"前往監造計畫檢核","sup:staff":"前往監造人員登錄","sup:review":"前往送審審查紀錄",
+    "sup:spot":"前往監造抽查紀錄","sup:daily":"前往監造報表","sup:audit":"前往品質稽核紀錄",
+    "pub:sign":"前往告示牌產生器","pub:staff":"前往品管人員登錄表","pub:plan":"前往品質計畫檢核表",
+    "pub:prog":"前往進度管理表單","pub:deduct":"前往查核扣點紀錄表",
+    "site:inspection":"前往現場品管（自主檢查）","site:defects":"前往現場品管（缺失追蹤）"};
+  var top=parts[0]==="sup"?"supervision":parts[0]==="pub"?"public":"site";
+  return '<div style="margin:6px 0 0 30px"><button class="btn ghost sm" onclick="goQC(\''+top+'\',\''+parts[1]+'\',\''+UI.pwCase+'\')">'+
+    esc(labels[link]||"前往辦理")+' →</button></div>';
+}
 function pwFlow(){
-  var f=DB.flow[UI.pwCase]||{}, fp=flowProgress(UI.pwCase);
-  var h='<div class="card"><h2>流程進度 '+fp.done+'/'+fp.total+'（'+fp.pct+'%）</h2><div class="bar"><i style="width:'+fp.pct+'%"></i></div>'+
-    '<p class="small muted">表單核定後自動勾選：品質計畫、品管登錄、告示牌、預定進度、缺失全數結案。</p></div>';
-  return h+FLOW_STAGES.map(function(s){
-    return '<div class="card"><h2>'+esc(s.stage)+'</h2>'+s.steps.map(function(st){
-      return '<label class="checkline"><input type="checkbox" '+(f[st[0]]?"checked":"")+' '+(canEdit()?"":"disabled")+
-      ' onchange="setFlow(UI.pwCase,\''+st[0]+'\',this.checked);render()"><span><b>'+esc(st[1])+'</b><br><span class="small muted">權責：'+esc(st[2])+'</span></span></label>';
-    }).join("")+'</div>';
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
+  var fp=flowProgress(UI.pwCase),amount=fp.amount,checks=fp.checks;
+  var h='<div class="notice blue">依三級品管排序：<b>廠商一級品管（自主檢查）→ 監造二級品管（審查、抽查、停留點放行）→ 查核小組三級品管</b>。未達金額門檻的步驟標示「不適用」不計入完成率；前置步驟未完成時勾選需二次確認，避免跳步。</div>';
+  h+='<div class="card"><div class="row between"><h2 style="margin:0">適用步驟完成 '+fp.done+'／'+fp.total+'（'+fp.pct+'%）</h2>'+
+    '<span class="tag '+(fp.done===fp.total?"green":"amber")+'">'+esc(c.workType||"一般工程")+'</span></div>'+
+    '<div class="bar" style="margin:10px 0"><i style="width:'+fp.pct+'%"></i></div>'+
+    '<p class="small muted">'+fp.phases.map(function(p){return esc(p.phase)+" "+p.done+"/"+p.total;}).join("・")+'</p>'+
+    '<p class="small muted">表單核定後自動勾選：監造計畫、監造人員、品質計畫、送審審查、抽查放行、監造報表、品質稽核、品管登錄、告示牌、預定進度與查核複驗。</p></div>';
+  h+=FLOW_STAGES.map(function(ph){
+    return '<h3 style="font-size:16px;margin:18px 0 10px">'+esc(ph.stage)+'</h3>'+ph.steps.map(function(st,i){
+      var applicable=amount<=0||amount>=st[3];
+      var missing=(st[4]||[]).filter(function(k){
+        var req=flowStepByKey(k);
+        return req&&(amount<=0||amount>=req[3])&&!checks[k];
+      });
+      var checked=!!checks[st[0]]&&applicable;
+      return '<div class="flowstep'+(applicable?"":" na")+(checked?" done":"")+'">'+
+       '<label class="checkline" style="border:0;margin:0;padding:0;background:none">'+
+       '<input type="checkbox" '+(checked?"checked":"")+' '+
+       ((!canEdit()||!applicable||st[0]==="c1")?"disabled":"")+
+       ' onchange="toggleFlow(UI.pwCase,\''+st[0]+'\',this.checked,this)" aria-label="完成：'+esc(st[1])+'">'+
+       '<span><b>'+(i+1)+'. '+esc(st[1])+'</b> <span class="tag gray">'+esc(st[2])+'</span>'+
+       (!applicable?' <span class="tag gray">不適用（未達 '+money(st[3])+'）</span>':"")+
+       (applicable&&!checked&&missing.length?' <span class="tag amber">'+
+         (UI.flowOverride===st[0]?"再點一次確認跳步":"前置未完成 "+missing.length+" 項")+'</span>':"")+
+       '<span class="desc" style="display:block">'+esc(st[5])+
+       (applicable&&!checked&&missing.length?'<br><b>前置步驟：'+esc(missing.map(function(k){return flowStepByKey(k)[1];}).join("、"))+'</b>':"")+
+       (st[0]==="c1"?'<br><b>本步驟依實際自主檢查紀錄自動判定：'+(checks.c1?"已有已填結果的檢查表":"尚無已填結果的檢查表")+'。</b>':"")+
+       '</span></span></label>'+(applicable?flowLinkButton(st[6]):"")+'</div>';
+    }).join("");
   }).join("");
+  return h+officialLinksHTML();
 }
 function pwSign(){
   var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
   var saved=DB.pw.signboard.find(function(s){return s.caseId===UI.pwCase;});
-  var staff=DB.pw.qcStaff.find(function(s){return s.caseId===UI.pwCase&&s.status==="登錄中";});
-  var d=saved||{caseId:UI.pwCase,owner:c.client||"",designer:"",supervisor:c.supervisor||"",contractor:c.contractor||"",
-    director:"",qc:staff?staff.name:"",safety:"",start:c.startDate||"",finish:c.endDate||"",amount:c.amount||"",hotline:"",status:"草稿"};
-  var t=tierOf(c.amount);
-  var rows=[["工程名稱 Project",c.name||""],["主辦機關 Owner",d.owner],["設計單位 Designer",d.designer],
-    ["監造單位 Supervisor",d.supervisor],["施工廠商 Contractor",d.contractor],["工地主任 Site Director",d.director],
-    ["品管人員 QC Engineer",d.qc],["安全衛生人員 Safety Officer",d.safety],
-    ["開工日期 Start",d.start],["預定竣工 Completion",d.finish],
-    ["工程金額 Amount",money(d.amount)],["檢舉專線 Hotline",d.hotline]];
-  var h='<div class="notice blue">告示牌規格依金額級距：<b>'+t.sign+'</b>（巨額 500×320／查核金額以上 300×170／未達查核 120×75 cm）。欄位已自動帶入案件與品管人員資料。</div>';
+  var staff=DB.pw.qcStaff.find(function(s){return s.caseId===UI.pwCase&&["機關核定","已填報工程會系統"].indexOf(s.status)>=0;});
+  var amount=caseAmount(c),t=tierOf(amount);
+  var d=Object.assign({caseId:UI.pwCase,type:"一般公共工程",locations:"",projectName:c.name||"",owner:c.client||"",
+    designer:"",supervisor:c.supervisor||"",contractor:c.contractor||"",director:"",directorTel:"",
+    qc:staff?(staff.personName||staff.name||""):"",qcTel:staff?(staff.personPhone||""):"",
+    safety:"",safetyTel:"",engineer:"",engineerTel:"",summary:"",start:c.startDate||"",finish:c.endDate||"",
+    amount:amount||"",fundSource:"",ethics:"",address:c.address||"",license:"",buildingAuthority:"",
+    perspective:"",benefit:"",notice:"",hotline:"",status:"草稿"},saved||{});
+  var building=d.type==="建築物公共工程";
+  var rows=[["工程名稱 Project",d.projectName||c.name||""],
+    [building?"起造人 Owner":"主辦機關 Owner",d.owner],
+    [building?"設計人 Designer":"設計單位 Designer",d.designer],
+    [building?"監造人 Supervisor":"監造單位 Supervisor",d.supervisor],
+    [building?"承造人 Contractor":"施工廠商 Contractor",d.contractor],
+    ["工地主任 Site Director",d.director+(d.directorTel?"（"+d.directorTel+"）":"")],
+    ["專任工程人員 Engineer",d.engineer+(d.engineerTel?"（"+d.engineerTel+"）":"")]];
+  if(amount>=50000000){
+    rows.push(["品管人員 QC Engineer",d.qc+(d.qcTel?"（"+d.qcTel+"）":"")]);
+    rows.push(["安全衛生人員 Safety Officer",d.safety+(d.safetyTel?"（"+d.safetyTel+"）":"")]);
+    rows.push(["透視圖／平面位置圖 Perspective",d.perspective]);
+  }
+  rows.push(["工程概要 Summary",d.summary],["開工日期 Start",d.start],["預定竣工 Completion",d.finish],
+    ["工程金額 Amount",money(d.amount)],["經費來源 Funding",d.fundSource],["政風單位 Ethics",d.ethics]);
+  if(building) rows.push(["建築地址／地號 Address",d.address],["建造執照 License",d.license],
+    ["建築管理機關 Authority",d.buildingAuthority]);
+  if(amount>=200000000) rows.push(["工程效益 Benefit",d.benefit]);
+  if(d.notice) rows.push(["重要公告事項 Notice",d.notice]);
+  if(d.hotline) rows.push(["檢舉專線 Hotline",d.hotline]);
+  var h='<p class="small muted">工程採購應設置告示牌（涉機密經上級機關同意得免）；除建築工程外不少於兩處，設置於明顯易見處。依金額自動帶規格與應填欄位：查核金額以上增列品管／職安衛人員與透視圖或平面位置圖，巨額再增工程效益。</p>';
+  h+='<div class="notice blue">告示牌規格依金額級距：<b>'+t.sign+'</b>（巨額 500×320／查核金額以上 300×170／未達查核 120×75 cm）。草稿可先存，正式狀態卡必填。</div>';
   h+='<div class="card"><h2>告示牌資料</h2><form id="signForm">'+
-    '<div class="frow">'+fld("主辦機關",inp("owner",d.owner))+fld("設計單位",inp("designer",d.designer))+'</div>'+
-    '<div class="frow">'+fld("監造單位",inp("supervisor",d.supervisor))+fld("施工廠商",inp("contractor",d.contractor))+'</div>'+
-    '<div class="frow">'+fld("工地主任",inp("director",d.director))+fld("品管人員",inp("qc",d.qc))+'</div>'+
-    '<div class="frow">'+fld("安全衛生人員",inp("safety",d.safety))+fld("檢舉專線",inp("hotline",d.hotline))+'</div>'+
-    '<div class="frow">'+fld("開工日期",inp("start",d.start,"date"))+fld("預定竣工",inp("finish",d.finish,"date"))+'</div>'+
+    '<div class="frow">'+fld("工程類型",sel("type",["一般公共工程","建築物公共工程"],d.type))+
+    fld("設置處數／位置（除建築工程外不少於兩處）",inp("locations",d.locations))+'</div>'+
+    '<div class="frow">'+fld("工程名稱",inp("projectName",d.projectName))+
+    fld(building?"起造人":"主辦機關",inp("owner",d.owner))+'</div>'+
+    '<div class="frow">'+fld(building?"設計人":"設計單位",inp("designer",d.designer))+
+    fld(building?"監造人":"監造單位",inp("supervisor",d.supervisor))+'</div>'+
+    '<div class="frow">'+fld(building?"承造人":"施工廠商",inp("contractor",d.contractor))+
+    fld("檢舉專線",inp("hotline",d.hotline))+'</div>'+
+    '<div class="frow">'+fld("工地主任姓名",inp("director",d.director))+fld("工地主任電話",inp("directorTel",d.directorTel,"tel"))+'</div>'+
+    '<div class="frow">'+fld("專任工程人員姓名",inp("engineer",d.engineer))+fld("專任工程人員電話",inp("engineerTel",d.engineerTel,"tel"))+'</div>'+
+    (amount>=50000000?'<div class="frow">'+fld("品質管理人員姓名（查核金額以上）",inp("qc",d.qc))+
+      fld("品質管理人員電話",inp("qcTel",d.qcTel,"tel"))+'</div>'+
+      '<div class="frow">'+fld("職業安全衛生管理人員姓名（查核金額以上）",inp("safety",d.safety))+
+      fld("職安衛管理人員電話",inp("safetyTel",d.safetyTel,"tel"))+'</div>'+
+      fld("透視圖或平面位置圖說明",inp("perspective",d.perspective))
+      :'<input type="hidden" name="qc" value="'+esc(d.qc)+'"><input type="hidden" name="qcTel" value="'+esc(d.qcTel)+'">'+
+       '<input type="hidden" name="safety" value="'+esc(d.safety)+'"><input type="hidden" name="safetyTel" value="'+esc(d.safetyTel)+'">'+
+       '<input type="hidden" name="perspective" value="'+esc(d.perspective)+'">')+
+    fld("工程概要",'<textarea name="summary">'+esc(d.summary)+'</textarea>')+
+    '<div class="frow">'+fld("施工起日",inp("start",d.start,"date"))+fld("施工迄日",inp("finish",d.finish,"date"))+'</div>'+
     '<div class="frow">'+fld("工程金額",inp("amount",d.amount,"number",'min="0"'))+
-    fld("狀態",sel("status",["草稿","報審中","設置完成"],d.status))+'</div>'+
+    fld("經費來源",inp("fundSource",d.fundSource))+'</div>'+
+    fld("政風單位",inp("ethics",d.ethics))+
+    '<div class="frow">'+fld("建築地址或地號（建築物公共工程必填）",inp("address",d.address))+
+      fld("建造執照（建築物公共工程必填）",inp("license",d.license))+'</div>'+
+    fld("建築管理機關（建築物公共工程必填）",inp("buildingAuthority",d.buildingAuthority))+
+    (amount>=200000000?fld("工程效益（巨額工程）",'<textarea name="benefit">'+esc(d.benefit)+'</textarea>')
+      :'<input type="hidden" name="benefit" value="'+esc(d.benefit)+'">')+
+    fld("重要公告事項（空污費管制編號、公害檢舉電話、損鄰通報等）",'<textarea name="notice">'+esc(d.notice)+'</textarea>')+
+    fld("辦理狀態",sel("status",["草稿","報審中","核可已設置","內容已更新"],d.status))+
     (canEdit()?'<button class="btn" type="submit">儲存告示牌</button> ':"")+
     '<button class="btn ghost" type="button" onclick="printSign()">列印告示牌</button></form></div>';
   h+='<div class="signboard" id="signPreview"><h2>工程告示牌</h2><div class="en">PROJECT SIGNBOARD・'+t.sign+'</div>'+
     '<table>'+rows.map(function(r){return '<tr><th>'+esc(r[0])+'</th><td>'+esc(r[1]||"—")+'</td></tr>';}).join("")+'</table></div>';
+  h+=sourceNoteHTML("《修正公共工程告示牌設置要點》（含附表及附圖一至六）");
   setTimeout(function(){
     var form=document.getElementById("signForm");
     if(form) form.addEventListener("submit",function(ev){
       ev.preventDefault(); var fd=new FormData(form),o={caseId:UI.pwCase};
       fd.forEach(function(v,k){o[k]=v;}); o.amount=Number(o.amount)||0;
+      var missing=[];
+      if(o.status!=="草稿"){
+        needField(o,"locations","設置處數／位置",missing);
+        needField(o,"projectName","工程名稱",missing);
+        needField(o,"owner","主辦機關／起造人",missing);
+        needField(o,"designer","設計單位／設計人",missing);
+        needField(o,"supervisor","監造單位／監造人",missing);
+        needField(o,"contractor","施工廠商／承造人",missing);
+        needField(o,"summary","工程概要",missing);
+        needDateField(o,"start","施工起日",missing);
+        needDateField(o,"finish","施工迄日",missing);
+        dateOrderField(o,"start","finish","施工起日","施工迄日",missing);
+        needField(o,"director","工地主任姓名",missing);
+        needField(o,"directorTel","工地主任電話",missing);
+        needField(o,"engineer","專任工程人員姓名",missing);
+        needField(o,"engineerTel","專任工程人員電話",missing);
+        needField(o,"fundSource","經費來源",missing);
+        needField(o,"ethics","政風單位",missing);
+        if((o.amount||amount)<=0) missing.push("工程金額（判斷告示牌級距）");
+        if(amount>=50000000){
+          needField(o,"qc","品質管理人員姓名",missing);
+          needField(o,"qcTel","品質管理人員電話",missing);
+          needField(o,"safety","職安衛管理人員姓名",missing);
+          needField(o,"safetyTel","職安衛管理人員電話",missing);
+          needField(o,"perspective","透視圖或平面位置圖說明",missing);
+        }
+        if(amount>=200000000) needField(o,"benefit","工程效益（巨額工程）",missing);
+        if(o.type==="建築物公共工程"){
+          needField(o,"address","建築地址或地號",missing);
+          needField(o,"license","建造執照",missing);
+          needField(o,"buildingAuthority","建築管理機關",missing);
+        }
+      }else{
+        optDateField(o,"start","施工起日",missing);
+        optDateField(o,"finish","施工迄日",missing);
+      }
+      if(missingToast(missing,"告示牌（"+o.status+"）尚缺必填")) return;
       var ex=DB.pw.signboard.find(function(s){return s.caseId===UI.pwCase;});
       if(ex) Object.assign(ex,o); else { o.id=uid(); DB.pw.signboard.push(o); }
-      if(o.status==="設置完成") setFlow(UI.pwCase,"f24",true);
-      save(); render(); toast("告示牌已儲存"+(o.status==="設置完成"?"，流程自動勾選":""));
+      if(o.status==="核可已設置") setFlowKeys(UI.pwCase,["b4"]);
+      if(o.status==="內容已更新") setFlowKeys(UI.pwCase,["b4","c7"]);
+      save(); render(); toast("告示牌已儲存"+(["核可已設置","內容已更新"].indexOf(o.status)>=0?"，流程自動勾選":""));
     });
   },0);
   return h;
@@ -1800,164 +2290,1001 @@ function printSign(){
 }
 function pwStaff(){
   var list=DB.pw.qcStaff.filter(function(s){return s.caseId===UI.pwCase;});
-  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{amount:0};
-  var t=tierOf(c.amount);
-  var h='<div class="notice blue">本案級距：'+esc(t.label)+'。'+(t.qc?("應置品管人員"+(t.full?"（專職）":"")):"未達 2,000 萬，原則免置品管人員")+'。登錄後自動勾選流程並帶入告示牌。</div>';
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
+  var amount=caseAmount(c),t=tierOf(amount);
+  var h='<p class="small muted">2,000 萬元以上工程：開工前將品管人員登錄表（附表一）報監造審查，機關核定後填報工程會資訊網路系統；異動或竣工亦同。品管人員須取得品管訓練結業證書，逾四年應取得最近四年內回訓證明。</p>';
+  h+='<div class="notice blue">本案級距：'+esc(t.label)+'。'+esc(qcStaffRule(amount))+'。登錄核定後自動勾選流程並帶入告示牌。</div>';
   h+='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editQcStaff()">＋ 新增品管人員登錄</button>':"")+'</div>';
-  if(!list.length) return h+'<div class="empty">本案尚無品管人員登錄</div>';
+  if(!list.length) return h+'<div class="empty">本案尚無品管人員登錄</div>'+sourceNoteHTML("《公共工程施工品質管理作業要點》第四、五點及附表一（112 年 5 月 11 日修正）");
   return h+list.map(function(s){
-    return '<div class="item"><div class="row between"><span class="title">'+esc(s.name)+'</span>'+statusTag(s.status)+'</div>'+
-    '<div class="small muted">證照：'+esc(s.cert||"—")+'・'+(s.fulltime==="專職"?"專職":"兼職")+'・登錄日：'+esc(s.date||"—")+'</div>'+
-    (s.notes?'<div class="small">'+esc(s.notes)+'</div>':"")+
+    return '<div class="item"><div class="row between"><span class="title">'+esc(s.personName||s.name||"未填姓名")+'</span>'+statusTag(s.status)+'</div>'+
+    '<div class="small muted">'+esc(s.registerType||"第一次登錄")+'・專長：'+esc(s.specialty||"—")+
+    '・證照：'+esc(s.certNo||s.cert||"—")+'・'+esc(s.fullTime||s.fulltime||"")+
+    '・進駐日：'+esc(s.joinDate||s.date||"—")+'</div>'+
+    (s.notes||s.note?'<div class="small">'+esc(s.notes||s.note)+'</div>':"")+
     (canEdit()?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="editQcStaff(\''+s.id+'\')">編輯／異動</button>'+
     '<button class="btn danger sm" onclick="delPw(\'qcStaff\',\''+s.id+'\')">刪除</button></div>':"")+'</div>';
-  }).join("");
+  }).join("")+sourceNoteHTML("《公共工程施工品質管理作業要點》第四、五點及附表一（112 年 5 月 11 日修正）");
 }
 function editQcStaff(id){
-  var s=DB.pw.qcStaff.find(function(x){return x.id===id;})||{name:"",cert:"",fulltime:"專職",date:today(),status:"登錄中",notes:""};
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
+  var s=DB.pw.qcStaff.find(function(x){return x.id===id;})||
+    {registerType:"第一次登錄",changeReason:"",caseName:c.name||"",caseCode:"",location:c.address||"",
+     startDate:c.startDate||"",endDate:c.endDate||"",qcFee:"",contact:"",agency:c.client||"",
+     agencyContact:"",supervisor:c.supervisor||"",contractor:c.contractor||"",personName:"",
+     personPhone:"",specialty:"",certNo:"",fullTime:"專職（不得跨越其他標案）",
+     trainingPeriod:"",retrain:"",joinDate:today(),leaveDate:"",status:"草稿",note:""};
   openForm(id?"品管人員異動":"品管人員登錄",
-    fld("姓名 *",inp("name",s.name,"text","required"))+
-    '<div class="frow">'+fld("證照／資格",inp("cert",s.cert,"text",'placeholder="品管工程師證照字號"'))+
-    fld("專職／兼職",sel("fulltime",["專職","兼職"],s.fulltime))+'</div>'+
-    '<div class="frow">'+fld("登錄日期",inp("date",s.date,"date"))+
-    fld("狀態",sel("status",["登錄中","異動中","已解除"],s.status))+'</div>'+
-    fld("備註",inp("notes",s.notes)),
-    function(o){ o.caseId=UI.pwCase;
+    '<div class="frow">'+fld("登錄類別",sel("registerType",["第一次登錄","異動","竣工解職"],s.registerType||"第一次登錄"))+
+    fld("異動原因（異動時填）",inp("changeReason",s.changeReason||""))+'</div>'+
+    '<div class="frow">'+fld("工程標案名稱 *",inp("caseName",s.caseName||c.name||""))+
+    fld("工程標案電腦編號",inp("caseCode",s.caseCode||""))+'</div>'+
+    '<div class="frow">'+fld("工程地點",inp("location",s.location||c.address||""))+
+    fld("品管費用（元）",inp("qcFee",s.qcFee||"","number",'min="0"'))+'</div>'+
+    '<div class="frow">'+fld("開工日期",inp("startDate",s.startDate||c.startDate||"","date"))+
+    fld("預計完工日期",inp("endDate",s.endDate||c.endDate||"","date"))+'</div>'+
+    '<div class="frow">'+fld("工程主辦機關",inp("agency",s.agency||c.client||""))+
+    fld("機關承辦人姓名／電話",inp("agencyContact",s.agencyContact||""))+'</div>'+
+    '<div class="frow">'+fld("監造單位 *",inp("supervisor",s.supervisor||c.supervisor||""))+
+    fld("廠商 *",inp("contractor",s.contractor||c.contractor||""))+'</div>'+
+    '<div class="frow">'+fld("品管人員姓名 *",inp("personName",s.personName||s.name||""))+
+    fld("品管人員電話（帶入告示牌）",inp("personPhone",s.personPhone||"","tel"))+'</div>'+
+    '<div class="frow">'+fld("專長（建築／土木／機電／環工等）*",inp("specialty",s.specialty||""))+
+    fld("結業證書字號／資格 *",inp("certNo",s.certNo||s.cert||""))+'</div>'+
+    '<div class="frow">'+fld("專職與否",sel("fullTime",["專職（不得跨越其他標案）","非專職（不得跨越其他標案）","未達門檻比照辦理"],s.fullTime||"專職（不得跨越其他標案）"))+
+    fld("工地聯絡人及電話",inp("contact",s.contact||""))+'</div>'+
+    '<div class="frow">'+fld("受訓期別",inp("trainingPeriod",s.trainingPeriod||""))+
+    fld("回訓期別／回訓證明日期",inp("retrain",s.retrain||""))+'</div>'+
+    '<div class="frow">'+fld("進駐日期 *",inp("joinDate",s.joinDate||s.date||today(),"date"))+
+    fld("解職日期",inp("leaveDate",s.leaveDate||"","date"))+'</div>'+
+    fld("辦理狀態",sel("status",["草稿","報監造審查","機關核定","已填報工程會系統","異動／竣工解職"],s.status||"草稿"))+
+    fld("備註（檢附文件：結業證書／回訓證明影本、學經歷一覽表等）",'<textarea name="note">'+esc(s.note||s.notes||"")+'</textarea>'),
+    function(o){
+      o.caseId=UI.pwCase; o.name=o.personName; o.cert=o.certNo; o.date=o.joinDate; o.notes=o.note;
+      var missing=[];
+      if(o.status!=="草稿"){
+        needField(o,"caseName","工程標案名稱",missing);
+        needField(o,"supervisor","監造單位",missing);
+        needField(o,"contractor","施工廠商",missing);
+        needField(o,"personName","品管人員姓名",missing);
+        needField(o,"specialty","專長",missing);
+        needField(o,"certNo","結業證書字號／資格",missing);
+        needDateField(o,"joinDate","進駐日期",missing);
+        if((o.registerType||"第一次登錄")!=="第一次登錄"){
+          needField(o,"changeReason","異動／解職原因",missing);
+          needDateField(o,"leaveDate","解職日期",missing);
+        }
+      }else{
+        optDateField(o,"joinDate","進駐日期",missing);
+        optDateField(o,"leaveDate","解職日期",missing);
+      }
+      if(missingToast(missing,"品管登錄（"+o.status+"）尚缺必填")) return;
       if(id) Object.assign(s,o); else { o.id=uid(); DB.pw.qcStaff.push(o); }
-      if(o.status==="登錄中") setFlow(UI.pwCase,"f22",true);
-      if(o.status==="已解除") setFlow(UI.pwCase,"f63",true);
-      save(); closeModal(); render(); toast("品管人員登錄已儲存"); });
+      if(["機關核定","已填報工程會系統"].indexOf(o.status)>=0) setFlowKeys(UI.pwCase,["b2"]);
+      if(o.status==="異動／竣工解職"||o.registerType==="竣工解職") setFlowKeys(UI.pwCase,["f2"]);
+      save(); closeModal(); render(); toast("品管人員登錄已儲存");
+    });
 }
 function delPw(coll,id){
   askSure("確定刪除這筆表單紀錄？",function(){
     DB.pw[coll]=DB.pw[coll].filter(function(x){return x.id!==id;}); save(); render(); toast("已刪除");
   });
 }
-var QC_PLAN_CHAPTERS=[
- ["一、計畫範圍",0],["二、管理責任",0],["三、施工要領",0],["四、品質管理標準",0],
- ["五、材料及施工檢驗程序",0],["六、設備功能運轉檢測程序及標準",1500000],
- ["七、自主檢查表",0],["八、不合格品之管制",0],["九、矯正與預防措施",0],
- ["十、內部品質稽核",20000000],["十一、文件紀錄管理系統",0],["十二、統計分析",50000000]
-];
 function pwPlan(){
-  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{amount:0};
-  var saved=DB.pw.qcPlan.find(function(s){return s.caseId===UI.pwCase;});
-  var checked=saved?saved.chapters:{};
-  var t=tierOf(c.amount);
-  var h='<div class="notice blue">本案級距：'+esc(t.label)+'。'+(t.plan?"應訂定品質計畫，章節依金額級距列示（灰色為本級距非必要）。":"未達 150 萬，原則免訂品質計畫，仍可自願檢核。")+'</div>';
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
+  var amount=caseAmount(c),t=tierOf(amount);
+  var saved=DB.pw.qcPlan.find(function(s){return s.caseId===UI.pwCase;})||
+    {caseName:c.name||"",planType:"整體品質計畫",equipment:"無",submitDate:today(),status:"草稿",note:"",checks:{},chapters:{}};
+  var sub=saved.planType==="分項品質計畫";
+  var chapters=qualityChapters(amount,false,true).concat(qualityChapters(amount,true,true))
+    .filter(function(x,i,a){return a.indexOf(x)===i;});
+  var required=qualityChapters(amount,sub,saved.equipment==="有運轉類機電設備");
+  var checked=Object.assign({},saved.checks||{});
+  if(saved.chapters){
+    var legacy=["計畫範圍","管理權責及分工","施工要領","品質管理標準","材料及施工檢驗程序",
+      "設備功能運轉檢測程序及標準","自主檢查表","不合格品之管制","矯正與預防措施",
+      "內部品質稽核","文件紀錄管理系統","統計分析"];
+    legacy.forEach(function(name,i){ if(saved.chapters[i]) checked[name]=true; });
+  }
+  var h='<p class="small muted">150 萬元以上工程應訂定廠商提報品質計畫；未達 1,000 萬元僅需整體品質計畫，分項品質計畫於各分項工程施工前提報。依金額自動列應含章節，逐項勾選檢核。</p>';
+  h+='<div class="notice blue">本案級距：'+esc(t.label)+'。'+
+    (amount>=1500000?"應訂定品質計畫，章節依金額級距列示。":"未達 150 萬元：品管要點未強制提報品質計畫（機關得另有規定），仍可勾選通用章節自我檢核。")+'</div>';
   h+='<div class="card"><h2>品質計畫章節檢核</h2><form id="planForm">'+
-    QC_PLAN_CHAPTERS.map(function(ch,i){
-      var required=(Number(c.amount)||0)>=ch[1];
-      return '<label class="checkline" style="'+(required?"":"opacity:.55")+'"><input type="checkbox" name="ch_'+i+'" '+(checked[i]?"checked":"")+'>'+
-      '<span><b>'+esc(ch[0])+'</b>'+(required?' <span class="tag blue">應含</span>':' <span class="tag gray">本級距非必要</span>')+'</span></label>';
+    '<div class="frow">'+fld("工程標案名稱 *",inp("caseName",saved.caseName||c.name||""))+
+    fld("計畫類別",sel("planType",["整體品質計畫","分項品質計畫"],saved.planType||"整體品質計畫"))+'</div>'+
+    '<div class="frow">'+fld("運轉類機電設備",sel("equipment",["無","有運轉類機電設備"],saved.equipment||"無"))+
+    fld("提報日期 *",inp("submitDate",saved.submitDate||saved.date||today(),"date"))+'</div>'+
+    '<h3>章節檢核（依目前計畫類別與金額級距標示應含；切換整體／分項後以應含標籤為準）</h3>'+
+    chapters.map(function(ch,i){
+      var req=required.indexOf(ch)>=0;
+      var tag=req?' <span class="tag blue">應含</span>':
+        (ch.indexOf("設備功能運轉")>=0?' <span class="tag gray">有運轉設備時應含</span>':' <span class="tag gray">其他類型</span>');
+      return '<label class="checkline" style="'+(req?"":"opacity:.55")+'"><input type="checkbox" name="ch_'+i+'" '+(checked[ch]?"checked":"")+'>'+
+      '<span><b>'+esc(ch)+'</b>'+tag+'</span></label>';
     }).join("")+
-    '<div class="frow" style="margin-top:10px">'+fld("審查狀態",sel("status",["草稿","待審","核定","退回"],saved?saved.status:"草稿"))+
-    fld("核定日期",inp("date",saved?saved.date:"","date"))+'</div>'+
+    fld("審查意見／備註（退回修正必填）",'<textarea name="note">'+esc(saved.note||"")+'</textarea>')+
+    fld("辦理狀態",sel("status",["草稿","廠商提報","監造審查中","機關核定","退回修正"],saved.status||"草稿"))+
     (canEdit()?'<button class="btn" type="submit">儲存檢核</button>':"")+'</form></div>';
+  h+=sourceNoteHTML("《品質計畫製作綱要》（109 年 4 月 27 日修正）及《公共工程施工品質管理作業要點》第三點");
   setTimeout(function(){
     var form=document.getElementById("planForm");
     if(form) form.addEventListener("submit",function(ev){
-      ev.preventDefault(); var fd=new FormData(form), chapters={};
-      QC_PLAN_CHAPTERS.forEach(function(ch,i){ chapters[i]=!!fd.get("ch_"+i); });
-      var o={caseId:UI.pwCase,chapters:chapters,status:fd.get("status"),date:fd.get("date")};
+      ev.preventDefault(); var fd=new FormData(form),checks={};
+      chapters.forEach(function(ch,i){ checks[ch]=!!fd.get("ch_"+i); });
+      var o={caseId:UI.pwCase,caseName:fd.get("caseName"),planType:fd.get("planType"),
+        equipment:fd.get("equipment"),submitDate:fd.get("submitDate"),date:fd.get("submitDate"),
+        note:fd.get("note"),status:fd.get("status"),checks:checks,chapters:{}};
+      var missing=[];
+      if(o.status!=="草稿"){
+        needField(o,"caseName","工程標案名稱",missing);
+        needDateField(o,"submitDate","提報日期",missing);
+        if(amount<=0) missing.push("工程金額（判斷品質計畫章節級距）");
+        if(o.status==="機關核定"){
+          qualityChapters(amount,o.planType==="分項品質計畫",o.equipment==="有運轉類機電設備")
+            .forEach(function(ch){ if(!checks[ch]) missing.push("章節「"+ch+"」"); });
+        }
+        if(o.status==="退回修正") needField(o,"note","退回修正意見",missing);
+      }else optDateField(o,"submitDate","提報日期",missing);
+      if(missingToast(missing,"品質計畫檢核（"+o.status+"）尚缺必填")) return;
       var ex=DB.pw.qcPlan.find(function(s){return s.caseId===UI.pwCase;});
       if(ex) Object.assign(ex,o); else { o.id=uid(); DB.pw.qcPlan.push(o); }
-      if(o.status==="核定") setFlow(UI.pwCase,"f21",true);
-      save(); render(); toast("品質計畫檢核已儲存"+(o.status==="核定"?"，流程自動勾選":""));
+      if(o.status==="機關核定") setFlowKeys(UI.pwCase,["b1"]);
+      save(); render(); toast("品質計畫檢核已儲存"+(o.status==="機關核定"?"，流程自動勾選":""));
     });
   },0);
   return h;
 }
+var PROGRESS_CHECKS=["施工順序及主要施工方法敘明","施工詳圖送審日期標示","主要器材設備訂購與進場日期標示","各項工作起始與完成日期標示","各類別工人調派配置日期及人數標示","契約施工要徑標示"];
 function pwProg(){
   var list=DB.pw.progress.filter(function(s){return s.caseId===UI.pwCase;})
-    .sort(function(a,b){return a.date<b.date?1:-1;});
-  var h='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editPwProg()">＋ 新增進度管理紀錄</button>':"")+
-    '<span class="small muted">提送／更新／預測／展延／趕工，核定後自動回寫流程</span></div>';
-  if(!list.length) return h+'<div class="empty">本案尚無進度管理紀錄</div>';
+    .sort(function(a,b){return (b.submitDate||b.date||"")<(a.submitDate||a.date||"")?-1:1;});
+  var h='<p class="small muted">五大事項：進度資料提送、更新、預測、修訂與趕工計畫。流程：施工廠商 → 監造審查管制 → 專案管理審定 → 主辦機關核定／備查。進度計算以施作數量、完成價值等方式由三方決定，不得以已估驗金額百分比為之。</p>';
+  h+='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editPwProg()">＋ 新增進度管理紀錄</button>':"")+
+    '<span class="small muted">草稿可先存，正式狀態卡必填；核定後自動回寫流程</span></div>';
+  if(!list.length) return h+'<div class="empty">本案尚無進度管理紀錄</div>'+sourceNoteHTML("《公共工程施工進度管理作業參考要項》（公告金額以上工程參採）");
   return h+list.map(function(s){
-    return '<div class="item"><div class="row between"><span class="title">'+esc(s.type)+'・'+esc(s.date)+'</span>'+statusTag(s.status)+'</div>'+
-    '<div class="small">預定進度 '+(Number(s.planned)||0)+'%・實際進度 '+(Number(s.actual)||0)+'%'+
-    (s.days?"・展延 "+esc(s.days)+" 天":"")+'</div>'+
-    (s.notes?'<div class="small muted">'+esc(s.notes)+'</div>':"")+
+    return '<div class="item"><div class="row between"><span class="title">'+esc(s.recordType||s.type)+'・'+esc(s.submitDate||s.date)+'</span>'+statusTag(s.status)+'</div>'+
+    '<div class="small">預定進度 '+(s.plannedPct==null||s.plannedPct===""?"—":s.plannedPct)+'%・實際進度 '+
+    (s.actualPct==null||s.actualPct===""?"—":s.actualPct)+'%'+
+    (s.extensionDays||s.days?"・展延 "+esc(s.extensionDays||s.days)+" 天":"")+'</div>'+
+    (s.note||s.notes?'<div class="small muted">'+esc(s.note||s.notes)+'</div>':"")+
     (canEdit()?'<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="editPwProg(\''+s.id+'\')">編輯</button>'+
     '<button class="btn danger sm" onclick="delPw(\'progress\',\''+s.id+'\')">刪除</button></div>':"")+'</div>';
-  }).join("");
+  }).join("")+sourceNoteHTML("《公共工程施工進度管理作業參考要項》（公告金額以上工程參採）");
 }
 function editPwProg(id){
-  var s=DB.pw.progress.find(function(x){return x.id===id;})||{type:"提送",date:today(),planned:"",actual:"",days:"",status:"待審",notes:""};
-  var c=DB.cases.find(function(x){return x.id===UI.pwCase;});
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
+  var s=DB.pw.progress.find(function(x){return x.id===id;})||
+    {caseName:c.name||"",recordType:"預定進度提送",submitDate:today(),method:"施作數量",
+     plannedPct:"",actualPct:c.progress==null?"":c.progress,forecastMethod:"不適用",
+     extensionDays:"",extensionReason:"",catchupPlan:"",note:"",status:"草稿",checks:{}};
+  var checks=s.checks||{};
   openForm(id?"編輯進度紀錄":"新增進度管理紀錄",
-    '<div class="frow">'+fld("類型",sel("type",["提送","更新","預測","展延","趕工"],s.type))+fld("日期",inp("date",s.date,"date"))+'</div>'+
-    '<div class="frow">'+fld("預定進度 %",inp("planned",s.planned,"number",'min="0" max="100"'))+
-    fld("實際進度 %（自動帶案件進度）",inp("actual",s.actual!==""?s.actual:(c?c.progress:""),"number",'min="0" max="100"'))+'</div>'+
-    '<div class="frow">'+fld("展延天數（展延時填）",inp("days",s.days,"number",'min="0"'))+
-    fld("審查狀態",sel("status",["待審","核定","退回"],s.status))+'</div>'+
-    fld("說明",'<textarea name="notes">'+esc(s.notes)+'</textarea>'),
-    function(o){ o.caseId=UI.pwCase; o.planned=Number(o.planned)||0; o.actual=Number(o.actual)||0;
+    '<div class="frow">'+fld("工程標案名稱 *",inp("caseName",s.caseName||c.name||""))+
+    fld("紀錄類別",sel("recordType",["預定進度提送","進度更新（估驗附進度報告表）","進度預測","進度修訂（工期展延申請）","趕工計畫"],s.recordType||"預定進度提送"))+'</div>'+
+    '<div class="frow">'+fld("提送日期 *",inp("submitDate",s.submitDate||s.date||today(),"date"))+
+    fld("進度計算方式（三方決定）",sel("method",["施作數量","完成價值","其他（招標文件另有規定）"],s.method||"施作數量"))+'</div>'+
+    '<div class="frow">'+fld("預定進度 %",inp("plannedPct",s.plannedPct==null?(s.planned||""):s.plannedPct,"number",'step="any" min="0" max="100"'))+
+    fld("實際進度 %",inp("actualPct",s.actualPct==null?(s.actual===""||s.actual==null?c.progress:s.actual):s.actualPct,"number",'step="any" min="0" max="100"'))+'</div>'+
+    '<div class="frow">'+fld("預測方法（進度預測時）",sel("forecastMethod",["不適用","蒙地卡羅法","計畫評核術 PERT","專家問卷法","風險評估"],s.forecastMethod||"不適用"))+
+    fld("申請展延天數（進度修訂時）",inp("extensionDays",s.extensionDays||s.days||"","number",'min="0"'))+'</div>'+
+    '<h3>預定進度表提送檢核</h3>'+PROGRESS_CHECKS.map(function(ch,i){
+      return '<label class="checkline"><input type="checkbox" name="prog_ch_'+i+'" '+(checks[ch]?"checked":"")+'><span>'+esc(ch)+'</span></label>';
+    }).join("")+
+    fld("展延事由與事證（非可歸責廠商、影響要徑說明）",'<textarea name="extensionReason">'+esc(s.extensionReason||"")+'</textarea>')+
+    fld("趕工計畫／趕工期限目標與方案",'<textarea name="catchupPlan">'+esc(s.catchupPlan||"")+'</textarea>')+
+    fld("審查意見／備註（退回修正必填）",'<textarea name="note">'+esc(s.note||s.notes||"")+'</textarea>')+
+    fld("辦理狀態",sel("status",["草稿","廠商提送","監造審查","專案管理審定","主辦機關核定","主辦機關備查","退回修正"],s.status||"草稿")),
+    function(o){
+      o.caseId=UI.pwCase; o.date=o.submitDate; o.type=o.recordType;
+      o.planned=o.plannedPct; o.actual=o.actualPct; o.days=o.extensionDays; o.notes=o.note;
+      o.checks={};
+      PROGRESS_CHECKS.forEach(function(ch,i){ o.checks[ch]=!!o["prog_ch_"+i]; delete o["prog_ch_"+i]; });
+      var missing=[];
+      if(o.status!=="草稿"){
+        needField(o,"caseName","工程標案名稱",missing);
+        needDateField(o,"submitDate","提送日期",missing);
+        if(o.recordType==="預定進度提送"&&["主辦機關核定","主辦機關備查"].indexOf(o.status)>=0){
+          PROGRESS_CHECKS.forEach(function(ch){ if(!o.checks[ch]) missing.push("預定進度檢核："+ch); });
+        }
+        if(o.recordType.indexOf("進度更新")===0){
+          var planned=Number(o.plannedPct),actual=Number(o.actualPct);
+          if(o.plannedPct===""||isNaN(planned)||planned<0||planned>100) missing.push("預定進度（0–100%）");
+          if(o.actualPct===""||isNaN(actual)||actual<0||actual>100) missing.push("實際進度（0–100%）");
+        }
+        if(o.recordType==="進度預測"&&(!o.forecastMethod||o.forecastMethod==="不適用"))
+          missing.push("進度預測方法");
+        if(o.recordType.indexOf("進度修訂")===0){
+          if(!(Number(o.extensionDays)>0)) missing.push("申請展延天數（須大於 0）");
+          needField(o,"extensionReason","展延事由與事證",missing);
+        }
+        if(o.recordType==="趕工計畫") needField(o,"catchupPlan","趕工期限目標與方案",missing);
+        if(o.status==="退回修正") needField(o,"note","退回修正意見",missing);
+      }else optDateField(o,"submitDate","提送日期",missing);
+      if(missingToast(missing,"進度管理（"+o.status+"）尚缺必填")) return;
       if(id) Object.assign(s,o); else { o.id=uid(); DB.pw.progress.push(o); }
-      if(o.status==="核定"&&o.type==="提送") setFlow(UI.pwCase,"f23",true);
-      if(o.status==="核定"&&o.type==="展延") setFlow(UI.pwCase,"f41",true);
-      if(o.type==="趕工") setFlow(UI.pwCase,"f42",true);
-      save(); closeModal(); render(); toast("進度紀錄已儲存"); });
+      if(o.status==="主辦機關核定"&&o.recordType==="預定進度提送") setFlowKeys(UI.pwCase,["b3"]);
+      if(o.status==="主辦機關核定"&&o.recordType.indexOf("進度修訂")===0) setFlowKeys(UI.pwCase,["d1"]);
+      if(["主辦機關核定","主辦機關備查"].indexOf(o.status)>=0&&o.recordType==="趕工計畫") setFlowKeys(UI.pwCase,["d2"]);
+      save(); closeModal(); render(); toast("進度紀錄已儲存");
+    });
 }
 function pwDeduct(){
   var list=DB.pw.deduction.filter(function(s){return s.caseId===UI.pwCase;})
-    .sort(function(a,b){return a.date<b.date?1:-1;});
-  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{amount:0};
-  var small=(Number(c.amount)||0)<10000000;
-  var h='<div class="notice blue">查核品質缺失扣點紀錄表（114.10 版）常見項目節錄，完整項目以原表為準。'+
+    .sort(function(a,b){return (b.auditDate||b.date||"")<(a.auditDate||a.date||"")?-1:1;});
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
+  var small=caseAmount(c)<10000000;
+  var h='<div class="notice blue">查核品質缺失扣點紀錄表（114.10 版）常見項目節錄，完整項目以原表為準。分別扣點、無連坐。'+
     (small?'本案金額未達 1,000 萬，屬小型工程，紀錄表標示「小」。':"")+'</div>';
   h+='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editDeduct()">＋ 新增扣點紀錄</button>':"")+'</div>';
   if(!list.length) return h+'<div class="empty">本案尚無扣點紀錄</div>';
   return h+list.map(function(d){
     var byAttr={};
-    d.items.forEach(function(i){ byAttr[i.attr]=(byAttr[i.attr]||0)+(Number(i.points)||0); });
-    return '<div class="item"><div class="row between"><span class="title">'+esc(d.date)+' 查核扣點'+(d.small?' <span class="tag amber">小</span>':"")+'</span>'+
-    '<span class="tag red">合計 '+d.total+' 點</span></div>'+
-    '<div class="small muted">查核人員：'+esc(d.inspector||"—")+'・'+Object.keys(byAttr).map(function(k){return k+" "+byAttr[k]+" 點";}).join("、")+'</div>'+
-    '<div style="margin-top:6px">'+d.items.map(function(i){
+    (d.items||[]).forEach(function(i){ byAttr[i.attr]=(byAttr[i.attr]||0)+(Number(i.points)||0); });
+    return '<div class="item"><div class="row between"><span class="title">'+esc(d.auditDate||d.date)+' 查核扣點'+
+    (d.small?' <span class="tag amber">小</span>':"")+'</span><span>'+statusTag(d.status||"查核紀錄")+
+    ' <span class="tag red">合計 '+d.total+' 點</span></span></div>'+
+    '<div class="small muted">查核委員／查核小組：'+esc(d.auditor||d.inspector||"—")+'・'+
+    Object.keys(byAttr).map(function(k){return k+" "+byAttr[k]+" 點";}).join("、")+'</div>'+
+    '<div style="margin-top:6px">'+(d.items||[]).map(function(i){
       return '<div class="small">'+esc(i.code)+' '+esc(i.name)+'（'+esc(i.attr)+'）<b>'+i.points+' 點</b></div>';}).join("")+'</div>'+
+    (d.note?'<div class="small muted">改善複驗：'+esc(d.note)+'</div>':"")+
     '<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="printDeduct(\''+d.id+'\')">列印</button>'+
     (canEdit()?'<button class="btn danger sm" onclick="delPw(\'deduction\',\''+d.id+'\')">刪除</button>':"")+'</div></div>';
   }).join("");
 }
 function editDeduct(){
-  UI.deductDraft={items:{}};
-  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{amount:0};
-  var small=(Number(c.amount)||0)<10000000;
-  var body='<div class="frow">'+fld("查核日期",inp("date",today(),"date"))+fld("查核人員",inp("inspector",""))+'</div>'+
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
+  var small=caseAmount(c)<10000000;
+  var body='<div class="frow">'+fld("標案名稱 *",inp("caseName",c.name||""))+
+    fld("查核日期 *",inp("auditDate",today(),"date"))+'</div>'+
+    '<div class="frow">'+fld("查核委員／查核小組 *",inp("auditor",""))+
+    fld("辦理狀態",sel("status",["草稿","查核紀錄","缺失改善中","已複驗結案"],"查核紀錄"))+'</div>'+
     '<label class="checkline"><input type="checkbox" name="small" '+(small?"checked":"")+'><span>小型工程（標示「小」）</span></label>'+
     '<h3>缺失項目（勾選並填扣點）</h3>'+
     DEDUCT_CATALOG.map(function(it,i){
-      return '<div class="checkline"><input type="checkbox" name="on_'+i+'" onchange="deductToggle('+i+',this.checked)">'+
+      return '<div class="checkline"><input type="checkbox" name="on_'+i+'">'+
       '<span style="flex:1"><b>'+esc(it[0])+'</b> '+esc(it[1])+'<br><span class="small muted">歸屬：'+esc(it[4])+'・扣點級距 '+it[2]+(it[3]>it[2]?"–"+it[3]:"")+' 點</span></span>'+
       '<input type="number" name="pts_'+i+'" value="'+it[2]+'" min="0" max="10" style="width:70px" aria-label="扣點"></div>';
     }).join("")+
     '<h3>自訂項目</h3><div class="frow">'+fld("項目名稱",inp("customName",""))+
     fld("扣點",inp("customPts","","number",'min="0"'))+'</div>'+
-    fld("自訂歸屬",sel("customAttr",["承攬廠商","監造單位","專案管理"],"承攬廠商"));
+    fld("自訂歸屬",sel("customAttr",["承攬廠商","監造單位","專案管理廠商","主辦機關"],"承攬廠商"))+
+    fld("改善複驗結果／備註（已複驗結案必填）",'<textarea name="note"></textarea>');
   openForm("新增查核扣點紀錄（114.10）", body, function(o){
     var items=[];
     DEDUCT_CATALOG.forEach(function(it,i){
-      if(o["on_"+i]) items.push({code:it[0],name:it[1],attr:it[4],points:Number(o["pts_"+i])||it[2]});
+      if(o["on_"+i]) items.push({code:it[0],name:it[1],attr:it[4],points:Number(o["pts_"+i])});
     });
     if(o.customName&&o.customName.trim())
-      items.push({code:"自訂",name:o.customName.trim(),attr:o.customAttr,points:Number(o.customPts)||0});
-    if(!items.length){ toast("請至少勾選一項缺失"); return; }
-    DB.pw.deduction.push({id:uid(),caseId:UI.pwCase,date:o.date,inspector:o.inspector,
-      small:!!o.small,items:items,total:items.reduce(function(s,i){return s+i.points;},0)});
-    setFlow(UI.pwCase,"f52",true);
-    save(); closeModal(); render(); toast("扣點紀錄已儲存，合計 "+items.reduce(function(s,i){return s+i.points;},0)+" 點");
+      items.push({code:"自訂",name:o.customName.trim(),attr:o.customAttr,points:Number(o.customPts)});
+    var missing=[];
+    if(o.status!=="草稿"){
+      needField(o,"caseName","標案名稱",missing);
+      needDateField(o,"auditDate","查核日期",missing);
+      needField(o,"auditor","查核委員／查核小組",missing);
+      if(!items.length) missing.push("扣點缺失項目（至少 1 項）");
+      items.forEach(function(i,idx){
+        if(!String(i.code||"").trim()) missing.push("第 "+(idx+1)+" 項缺失編號");
+        if(!String(i.name||"").trim()) missing.push("第 "+(idx+1)+" 項缺失內容");
+        if(!String(i.attr||"").trim()) missing.push("第 "+(idx+1)+" 項歸屬");
+        if(!(i.points>0)) missing.push("第 "+(idx+1)+" 項扣點（須大於 0）");
+      });
+      if(o.status==="已複驗結案") needField(o,"note","改善複驗結果／備註",missing);
+    }else optDateField(o,"auditDate","查核日期",missing);
+    if(missingToast(missing,"查核扣點（"+o.status+"）尚缺必填")) return;
+    var total=items.reduce(function(s,i){return s+(Number(i.points)||0);},0);
+    DB.pw.deduction.push({id:uid(),caseId:UI.pwCase,caseName:o.caseName,date:o.auditDate,auditDate:o.auditDate,
+      inspector:o.auditor,auditor:o.auditor,status:o.status,note:o.note,
+      small:!!o.small,items:items,total:total});
+    if(o.status!=="草稿") setFlowKeys(UI.pwCase,["e1","e2"]);
+    if(o.status==="已複驗結案") setFlowKeys(UI.pwCase,["e3"]);
+    save(); closeModal(); render(); toast("扣點紀錄已儲存，合計 "+total+" 點");
   },"儲存扣點紀錄");
 }
-function deductToggle(i,on){ /* 勾選狀態由表單送出時讀取 */ }
 function printDeduct(id){
-  var d=DB.pw.deduction.find(function(x){return x.id===id;});
+  var d=DB.pw.deduction.find(function(x){return x.id===id;}); if(!d) return;
   printHTML("查核品質缺失扣點紀錄表（114.10）",
-    "<p>案件："+esc(caseName(d.caseId))+"｜查核日期："+esc(d.date)+"｜查核人員："+esc(d.inspector||"—")+(d.small?"｜小型工程「小」":"")+"</p>"+
+    "<p>案件："+esc(caseName(d.caseId))+"｜查核日期："+esc(d.auditDate||d.date)+"｜查核委員／查核小組："+
+    esc(d.auditor||d.inspector||"—")+"｜狀態："+esc(d.status||"查核紀錄")+(d.small?"｜小型工程「小」":"")+"</p>"+
     "<table><tr><th>編號</th><th>缺失項目</th><th>歸屬</th><th>扣點</th></tr>"+
-    d.items.map(function(i){return "<tr><td>"+esc(i.code)+"</td><td>"+esc(i.name)+"</td><td>"+esc(i.attr)+"</td><td>"+i.points+"</td></tr>";}).join("")+
-    "<tr><td colspan='3'><b>合計</b></td><td><b>"+d.total+"</b></td></tr></table>");
+    (d.items||[]).map(function(i){return "<tr><td>"+esc(i.code)+"</td><td>"+esc(i.name)+"</td><td>"+esc(i.attr)+"</td><td>"+i.points+"</td></tr>";}).join("")+
+    "<tr><td colspan='3'><b>合計</b></td><td><b>"+d.total+"</b></td></tr></table>"+
+    (d.note?"<p>改善複驗結果／備註："+esc(d.note)+"</p>":""));
+}
+
+
+
+/* ================= 品管監造中心：監造作業、流程總覽與防呆 =================
+   依工程會《監造計畫暨品質計畫製作綱要》（109.04.27 修正）與
+   《公共工程施工品質管理作業要點》（112.05.11 修正）整理。
+   原則：草稿可先存；正式核定／放行／結案才卡必填與章節完整性。 */
+var SUP_MODULE_ORDER=["plan","staff","review","spot","daily","audit"];
+var SUP_MODULES={
+ plan:{coll:"supPlan",kind:"監造計畫檢核",title:"1 監造計畫檢核",formTitle:"監造計畫檢核表",
+  desc:"發包前提報、決標前核定；章節依金額級距，停留點彙整",
+  intro:"150 萬元以上工程監造單位應提報監造計畫；依綱要應於工程發包前提報、決標前完成核定，決標後函送廠商配合。章節依金額級距自動列示（5,000 萬元以上 8 章含品質稽核；1,000 萬–5,000 萬元 6 章；150 萬–1,000 萬元 4 章），含運轉類機電設備另加設備功能運轉測試章節。核定前必須逐章勾選完成並彙整檢驗停留點。",
+  source:"《監造計畫製作綱要》（109 年 4 月 27 日修正）及《公共工程施工品質管理作業要點》第八點（112 年 5 月 11 日修正）",
+  statuses:["草稿","監造提報","機關審查中","機關核定","退回修正","修訂中"],
+  fields:[["caseName","工程標案名稱 *"],["agency","主辦機關 *"],["supervisor","監造單位 *"],
+   ["supervisorEngineer","監造技師／負責人 *"],["contractor","施工廠商"],
+   ["equipment","運轉類機電設備","select",["無","有運轉類機電設備"]],
+   ["submitDate","提報日期 *","date"],["approvalDate","機關核定日期（核定時必填）","date"],
+   ["version","版次","text","","例：第 1 版、修訂 1 版"],["reviewDeadlineDays","計畫／品質計畫審查時限（日）"],
+   ["holdPoints","檢驗停留點彙整（材料進場／隱蔽／安全結構／功能關鍵點／工項完成）*","textarea"],
+   ["keyItems","主要施工項目與監造重點","textarea"],["note","審查意見／修訂紀錄（退回修正必填）","textarea"]]},
+ staff:{coll:"supStaff",kind:"監造人員登錄",title:"2 監造人員登錄",formTitle:"監造現場人員登錄表",
+  desc:"監造組織與派駐人員資格、人數、進駐與異動登錄",
+  intro:"監造組織應依工程專業配置派駐人員並明訂權責；查核金額以上委託監造應置受訓合格現場人員（未達巨額至少 1 人、巨額至少 2 人），開工前登錄表經機關核定後填報工程會系統，異動或竣工亦同。",
+  source:"《公共工程施工品質管理作業要點》第九、十點（112 年 5 月 11 日修正）及《監造計畫製作綱要》第二章",
+  statuses:["草稿","報機關審查","機關核定","已填報工程會系統","異動／竣工解職"],
+  fields:[["registerType","登錄類別","select",["第一次登錄","異動","竣工解職"]],
+   ["changeReason","異動／解職原因（異動時必填）"],["caseName","工程標案名稱 *"],["agency","主辦機關"],
+   ["supervisor","監造單位 *"],["personName","監造現場人員姓名 *"],["title","職稱 *","text","","例：監造工程師、現場監工"],
+   ["specialty","專長／專業類別 *","text","","土木／建築／機電／消防等"],
+   ["certNo","資格／受訓證明 *","text","","品管訓練結業證書字號、技師證號等"],
+   ["personPhone","聯絡電話（查核金額以上必填）","tel"],["joinDate","進駐日期 *","date"],
+   ["leaveDate","異動／解職日期","date"],["duty","權責分工／負責工項","textarea"],
+   ["note","備註（檢附文件）","textarea"]]},
+ review:{coll:"review",kind:"送審審查紀錄",title:"3 送審審查紀錄",formTitle:"送審審查紀錄",
+  desc:"品質／施工計畫、圖說、材料設備、分包資格逐件審查管制",
+  intro:"監造審查廠商施工計畫、品質計畫、預定進度、施工圖、器材樣品與其他送審案件，以及重要分包廠商與設備製造商資格；逐件登錄送審、審查、退回修正與重送期限，逾期未修正會在品管總覽置頂提醒。審查通過或退回都必須填審查日期與意見。",
+  source:"《公共工程施工品質管理作業要點》第十一點及《監造計畫製作綱要》第三、四、五章（品質／施工計畫審查、材料設備送審）",
+  statuses:["草稿","已送審","審查中","審查通過","退回修正","機關核定"],
+  fields:[["reviewType","送審類別 *","select",["整體品質計畫","分項品質計畫","整體施工計畫","分項施工計畫","施工圖／施工詳圖","材料設備送審","器材樣品","重要分包廠商資格","設備製造商資格","預定進度表","估驗計價文件","竣工圖表／結算資料","其他送審案件"]],
+   ["subject","送審文件／項目名稱 *"],["caseName","工程標案名稱"],["documentNo","文號／版次"],
+   ["submitter","提報單位／人員 *"],["submitDate","送審日期 *","date"],["reviewer","審查人員／單位 *"],
+   ["reviewDate","審查日期（通過／退回必填）","date"],["correctionDue","修正重送期限（退回必填）","date"],
+   ["opinion","審查意見（通過／退回必填，無意見請填「無意見」）","textarea"],
+   ["note","修正回覆／重送紀錄","textarea"]]},
+ spot:{coll:"spot",kind:"監造抽查紀錄",title:"4 監造抽查／抽驗",formTitle:"監造抽查（驗）紀錄表",
+  desc:"施工抽查、檢驗停留點放行、材料抽驗、設備功能測試",
+  intro:"監造抽查施工作業、抽驗材料設備並填具抽查（驗）紀錄表；檢驗停留點須先確認廠商完成自主檢查，抽查合格並填下一工序後才可放行。標準須量化（含容許誤差），不合格必須指定改善責任單位與期限；材料設備抽驗合格須登錄取樣編號、實驗室與報告編號。",
+  source:"《公共工程施工品質管理作業要點》第十一、十三點及《監造計畫製作綱要》第五至七章（材料設備抽驗、設備功能運轉、施工抽查與檢驗停留點）",
+  statuses:["草稿","待抽查","合格","不合格","待複驗","已放行"],
+  fields:[["checkType","抽查／抽驗類別 *","select",["施工抽查","檢驗停留點","材料與設備抽驗","設備功能運轉測試","放樣／施工基準測量校驗","安全衛生監督查核"]],
+   ["itemName","抽查項目 *","text","","例：鋼筋綁紮、混凝土取樣、撒水系統試壓"],
+   ["location","抽查位置 *","text","","例：3F 柱 C2、地下室機房"],["date","抽查日期 *","date"],
+   ["standard","抽查／抽驗標準（量化值與容許誤差）*"],
+   ["method","抽查方法／檢驗工具 *","text","","例：捲尺量測、試壓泵、取樣送驗"],
+   ["frequency","抽查頻率"],
+   ["contractorSelfCheck","廠商自主檢查（停留點放行前須已完成）","select",["未完成","已完成","不適用"]],
+   ["measuredValue","實測／抽驗結果值（判定時必填）"],["inspector","監造抽查人員 *"],
+   ["contractorRep","廠商陪同人員"],["sampleNo","取樣編號（材料抽驗合格必填）"],
+   ["lab","檢驗單位／實驗室"],["reportNo","檢（試）驗報告編號"],
+   ["responsible","改善責任單位（不合格必填）"],["dueDate","改善期限（不合格必填）","date"],
+   ["nextProcess","放行後下一工序（停留點必填）"],
+   ["judgement","判定說明（合格／不合格／放行必填）","textarea"],
+   ["note","不合格處置／複驗紀錄","textarea"]]},
+ daily:{coll:"supDaily",kind:"監造報表",title:"5 監造報表",formTitle:"監造報表",
+  desc:"按日記載施作、抽查抽驗、進度、缺失與監造指示",
+  intro:"監造單位依規定填報監造報表（附表五概念）：施工項目、抽查抽驗、進度、缺失與指示逐日記載；同一案件同一日期僅能有一份正式報表，系統會擋下重複填報。停工或無施工也要填原因與指示。",
+  source:"《公共工程施工品質管理作業要點》第十一點（監造報表）及《監造計畫製作綱要》第九章（文件紀錄管理）",
+  statuses:["草稿","已填報","機關備查","退回修正"],
+  fields:[["date","報表日期 *","date"],["supervisorPerson","監造現場人員 *"],
+   ["workStatus","施工狀態","select",["施工中","停工","無施工"]],["weather","天氣"],
+   ["contractorManpower","廠商出工情形","text","","工種／人數"],
+   ["progress","進度情形（施工中必填）","text","","例：預定 42%、實際 40%，落後原因"],
+   ["workItems","今日施工項目與位置（施工中必填）","textarea"],
+   ["spotCheckSummary","今日抽查／抽驗情形（施工中必填，無抽查請填原因）","textarea"],
+   ["materialSampling","材料設備進場與取樣送驗","textarea"],
+   ["safetyEnv","安全衛生與環境監督情形","textarea"],
+   ["defects","缺失通知與改善追蹤","textarea"],
+   ["instructions","監造指示／停工或無施工原因","textarea"],
+   ["tomorrow","明日監造重點","textarea"]]},
+ audit:{coll:"qualityAudit",kind:"品質稽核紀錄",title:"6 品質稽核紀錄",formTitle:"品質稽核紀錄",
+  desc:"外部稽核廠商、內部稽核監造，矯正預防至結案",
+  intro:"監造品質稽核分外部稽核（查證廠商品質／施工計畫執行成效）與內部稽核（查證監造計畫落實情形）；流程為通知、起始會議、現場稽核、稽核後會議、結果通知、矯正預防與結案。結案必須填矯正措施、責任單位、期限、複查結論與結案日期。",
+  source:"《監造計畫製作綱要》第八章（品質稽核）及《品質計畫製作綱要》內部品質稽核章節",
+  statuses:["草稿","已通知","稽核中","待矯正","待複查","已結案"],
+  fields:[["auditType","稽核類別 *","select",["外部稽核（廠商）","內部稽核（監造）"]],
+   ["auditDate","稽核日期 *","date"],["auditor","稽核人員 *"],
+   ["scope","稽核範圍 *","text","","例：鋼筋混凝土分項、文件紀錄系統"],
+   ["responsible","改善責任單位（待矯正後必填）"],["dueDate","改善期限","date"],
+   ["closeDate","結案日期（結案必填）","date"],["findings","稽核發現／不符合事項","textarea"],
+   ["correctiveAction","矯正與預防措施","textarea"],["result","複查結論（結案必填）","textarea"],
+   ["note","備註","textarea"]]}
+};
+function caseAmount(c){ return c?(Number(c.amount)||Number(c.budget)||0):0; }
+function isDateStr(v){
+  v=String(v||"").trim();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  var d=new Date(v+"T00:00:00");
+  return !isNaN(d.getTime())&&d.toISOString().slice(0,10)===v;
+}
+function missingToast(missing,prefix){
+  var seen={},uniq=[];
+  (missing||[]).forEach(function(x){ if(x&&!seen[x]){seen[x]=1;uniq.push(x);} });
+  if(!uniq.length) return false;
+  toast((prefix||"尚缺必填資料")+"："+uniq.join("、"));
+  return true;
+}
+function needField(o,k,label,missing){ if(!String(o[k]||"").trim()) missing.push(label); }
+function needDateField(o,k,label,missing){
+  var v=String(o[k]||"").trim();
+  if(!v) missing.push(label); else if(!isDateStr(v)) missing.push(label+"（日期格式錯誤）");
+}
+function optDateField(o,k,label,missing){
+  var v=String(o[k]||"").trim();
+  if(v&&!isDateStr(v)) missing.push(label+"（日期格式錯誤）");
+}
+function dateOrderField(o,a,b,aLabel,bLabel,missing){
+  if(isDateStr(o[a])&&isDateStr(o[b])&&o[b]<o[a]) missing.push(bLabel+"不可早於"+aLabel);
+}
+function supervisionChapters(amount,equipment){
+  var list;
+  if(amount>=50000000) list=["監造範圍","監造組織及權責分工","品質計畫審查作業程序","施工計畫審查作業程序","材料與設備抽驗程序及標準","施工抽查程序及標準","品質稽核","文件紀錄管理系統"];
+  else if(amount>=10000000) list=["監造範圍","品質計畫審查作業程序","施工計畫審查作業程序","材料與設備抽驗程序及標準","施工抽查程序及標準","文件紀錄管理系統"];
+  else list=["品質計畫審查作業程序","施工計畫審查作業程序","材料與設備抽驗程序及標準","施工抽查程序及標準"];
+  if(equipment){
+    var at=list.indexOf("施工抽查程序及標準");
+    list.splice(at<0?list.length:at,0,"設備功能運轉測試抽驗程序及標準");
+  }
+  return list;
+}
+function qualityChapters(amount,sub,equipment){
+  var list;
+  if(sub) list=["施工要領","品質管理標準","材料及施工檢驗程序","自主檢查表"];
+  else if(amount>=50000000) list=["計畫範圍","管理權責及分工","施工要領","品質管理標準","材料及施工檢驗程序","自主檢查表","不合格品之管制","矯正與預防措施","內部品質稽核","文件紀錄管理系統"];
+  else if(amount>=10000000) list=["計畫範圍","管理權責及分工","品質管理標準","材料及施工檢驗程序","自主檢查表","文件紀錄管理系統"];
+  else list=["管理權責及分工","材料及施工檢驗程序","自主檢查表"];
+  if(equipment) list.push("設備功能運轉檢測程序及標準");
+  return list;
+}
+function qcStaffRule(amount){
+  if(amount>=200000000) return "品管人員至少 2 人，專職、不得跨越其他標案，契約施工期間應在工地執行職務";
+  if(amount>=50000000) return "品管人員至少 1 人，專職、不得跨越其他標案，契約施工期間應在工地執行職務";
+  if(amount>=20000000) return "品管人員至少 1 人，得同時擔任其他法規允許之職務，但不得跨越其他標案，契約施工期間應在工地執行職務";
+  return "未達 2,000 萬元：品管要點未強制訂定品管人員資格／人數，機關得比照辦理";
+}
+function officialLinksHTML(){
+  var links=[
+   ["工程會：109.04.27 修正「監造計畫暨品質計畫製作綱要」","https://www.pcc.gov.tw/content/index?eid=6193&type=C"],
+   ["工程會：112.5.11 公共工程施工品質管理作業要點","https://www.pcc.gov.tw/content/index?eid=9077&type=C"],
+   ["工程會：品質管理相關規定（綱要與附件下載）","https://www.pcc.gov.tw/content/index?eid=2511&lang=1&type=C"]];
+  return '<div class="card"><h2>官方來源（查核日期 2026-12-21）</h2><ul style="margin:6px 0;padding-left:20px">'+
+   links.map(function(l){return '<li><a href="'+l[1]+'" target="_blank" rel="noreferrer">'+esc(l[0])+'</a></li>';}).join("")+
+   '</ul><p class="small muted">綱要僅作原則性規範，契約另有規定者從其規定；實際辦理以最新公告、招標文件與契約約定為準。</p></div>';
+}
+function sourceNoteHTML(text){
+  return '<p class="small muted">來源：'+esc(text)+'。本模組為整理工具，實際辦理以最新公告、招標文件與契約約定為準。</p>';
+}
+function goQC(top,module,caseId){
+  UI.qcTop=top||"overview";
+  if(caseId){ UI.pwCase=caseId; UI.checkCase=caseId; }
+  if(top==="supervision"&&module) UI.supTab=module;
+  if(top==="public"&&module) UI.pwTab=module;
+  if(top==="site"&&module){
+    UI.qcTab=module==="inspection"?"check":module==="defects"?"defect":module;
+  }
+  go("qc");
+}
+function pwRecords(coll,caseId){
+  return (DB.pw[coll]||[]).filter(function(r){return !caseId||r.caseId===caseId;});
+}
+function visiblePwCount(coll){
+  var ids={}; visibleCases().forEach(function(c){ids[c.id]=1;});
+  return pwRecords(coll).filter(function(r){return !r.caseId||ids[r.caseId];}).length;
+}
+function latestPw(coll,caseId){
+  var list=pwRecords(coll,caseId).slice();
+  list.sort(function(a,b){return (Number(b.updatedAt)||0)-(Number(a.updatedAt)||0);});
+  return list[0]||null;
+}
+function supOpenCount(){
+  return pwRecords("review").filter(function(r){return ["審查通過","機關核定"].indexOf(r.status)<0&&canSeeCase(r.caseId);}).length+
+   pwRecords("spot").filter(function(r){return ["不合格","待複驗","待抽查"].indexOf(r.status)>=0&&canSeeCase(r.caseId);}).length+
+   pwRecords("qualityAudit").filter(function(r){return ["已結案","草稿"].indexOf(r.status)<0&&canSeeCase(r.caseId);}).length;
+}
+function qcAlerts(){
+  var alerts=[];
+  visibleCases().forEach(function(c){
+    if(c.status==="已完工"||c.status==="已完成"||c.status==="已結案") return;
+    var fp=flowProgress(c.id);
+    var started=c.status==="進行中"||(c.startDate&&c.startDate<=today());
+    if(started&&fp.preMissing.length) alerts.push({severity:2,top:"public",module:"flow",caseId:c.id,
+      text:c.name+"：開工前未辦 "+fp.preMissing.length+" 項（"+fp.preMissing.map(function(x){return x.title;}).join("、")+"）"});
+    var overdueDefs=DB.defects.filter(function(d){return d.caseId===c.id&&["已結案","作廢"].indexOf(d.status)<0&&d.due&&d.due<today();});
+    if(overdueDefs.length) alerts.push({severity:3,top:"site",module:"defects",caseId:c.id,
+      text:c.name+"：缺失逾期未改善 "+overdueDefs.length+" 件（最久 "+overdueDefs.map(function(d){return d.due;}).sort()[0]+"）"});
+    var unconverted=[];
+    DB.checks.filter(function(x){return x.caseId===c.id;}).forEach(function(ch){
+      ch.items.forEach(function(i){ if(i.result==="不合格"&&!defectForCheckItem(ch,i)) unconverted.push(i); });
+    });
+    if(unconverted.length) alerts.push({severity:2,top:"site",module:"inspection",caseId:c.id,
+      text:c.name+"：自主檢查不合格 "+unconverted.length+" 項尚未轉缺失追蹤"});
+    if(c.workType==="公共工程"){
+      var reviewOverdue=pwRecords("review",c.id).filter(function(r){return r.status==="退回修正"&&r.correctionDue&&r.correctionDue<today();});
+      if(reviewOverdue.length) alerts.push({severity:3,top:"supervision",module:"review",caseId:c.id,
+        text:c.name+"：送審退回修正逾期 "+reviewOverdue.length+" 件（"+reviewOverdue.map(function(r){return r.subject||"送審案件";}).join("、")+"）"});
+      var spotOverdue=pwRecords("spot",c.id).filter(function(r){return ["不合格","待複驗"].indexOf(r.status)>=0&&r.dueDate&&r.dueDate<today();});
+      if(spotOverdue.length) alerts.push({severity:3,top:"supervision",module:"spot",caseId:c.id,
+        text:c.name+"：監造抽查不合格逾期未複驗 "+spotOverdue.length+" 筆（"+spotOverdue.map(function(r){return r.itemName||"抽查項目";}).join("、")+"）"});
+      var auditOverdue=pwRecords("qualityAudit",c.id).filter(function(r){return ["已結案","草稿"].indexOf(r.status)<0&&r.dueDate&&r.dueDate<today();});
+      if(auditOverdue.length) alerts.push({severity:2,top:"supervision",module:"audit",caseId:c.id,
+        text:c.name+"：品質稽核改善逾期 "+auditOverdue.length+" 筆"});
+    }
+    var failOpen=DB.checks.filter(function(x){return x.caseId===c.id;})
+      .reduce(function(s,x){return s+checkDerived(x).failOpen;},0);
+    if(failOpen&&!unconverted.length) alerts.push({severity:1,top:"site",module:"inspection",caseId:c.id,
+      text:c.name+"：自主檢查不合格待改善 "+failOpen+" 項（已轉缺失追蹤）"});
+  });
+  return alerts.sort(function(a,b){return b.severity-a.severity;});
+}
+function projectDuties(c){
+  var amount=caseAmount(c),isPublic=c.workType==="公共工程",duties=[];
+  function formDuty(key,title,coll,minAmount,doneStatuses,top,module,naText){
+    var applicable=isPublic&&amount>=minAmount,form=latestPw(coll,c.id);
+    if(!applicable){ duties.push({key:key,title:title,top:top,module:module,tone:"gray",
+      status:isPublic?naText:"一般工程，未套用公共工程法規（可至案件改分類）"}); return; }
+    if(!form){ duties.push({key:key,title:title,top:top,module:module,tone:"red",status:"尚未建立"}); return; }
+    duties.push({key:key,title:title,top:top,module:module,status:form.status||"草稿",
+      tone:doneStatuses.indexOf(form.status)>=0?"green":"amber"});
+  }
+  formDuty("sup-plan","監造計畫（150 萬元以上）","supPlan",1500000,["機關核定"],"supervision","plan","未達 150 萬元，不強制");
+  formDuty("sup-staff","監造人員登錄（查核金額以上強制）","supStaff",1500000,["機關核定","已填報工程會系統"],"supervision","staff","未達 150 萬元，參採辦理");
+  formDuty("qcplan","品質計畫（150 萬元以上）","qcPlan",1500000,["機關核定"],"public","plan","未達 150 萬元，不強制");
+  formDuty("qcstaff","品管人員登錄（2,000 萬元以上）","qcStaff",20000000,["機關核定","已填報工程會系統"],"public","staff","未達 2,000 萬元，不強制");
+  formDuty("sign","工程告示牌","signboard",0,["核可已設置","內容已更新"],"public","sign","");
+  formDuty("progress-form","進度管理（預定進度／更新／展延／趕工）","progress",1500000,["主辦機關核定","主辦機關備查"],"public","prog","未達公告金額，參採辦理");
+  var reviews=pwRecords("review",c.id);
+  var reviewOpen=reviews.filter(function(r){return ["審查通過","機關核定"].indexOf(r.status)<0;});
+  var reviewOverdue=reviews.filter(function(r){return r.status==="退回修正"&&r.correctionDue&&r.correctionDue<today();});
+  duties.push({key:"sup-review",title:"送審審查（計畫／圖說／材料／資格）",top:"supervision",module:"review",
+    status:!isPublic?"一般工程，未套用公共工程法規":!reviews.length?"尚無送審紀錄":
+      "共 "+reviews.length+" 件・待審／修正中 "+reviewOpen.length+(reviewOverdue.length?"・修正逾期 "+reviewOverdue.length:""),
+    tone:!isPublic?"gray":reviewOverdue.length?"red":reviewOpen.length?"amber":"green"});
+  var spots=pwRecords("spot",c.id);
+  var spotFail=spots.filter(function(r){return ["不合格","待複驗"].indexOf(r.status)>=0;});
+  var spotOverdue=spotFail.filter(function(r){return r.dueDate&&r.dueDate<today();});
+  var holdOpen=spots.filter(function(r){return r.checkType==="檢驗停留點"&&["合格","已放行"].indexOf(r.status)<0;});
+  duties.push({key:"sup-spot",title:"監造抽查／抽驗與停留點放行",top:"supervision",module:"spot",
+    status:!isPublic?"一般工程，未套用公共工程法規":!spots.length?"尚無抽查紀錄":
+      "共 "+spots.length+" 筆・不合格待複驗 "+spotFail.length+(spotOverdue.length?"・逾期 "+spotOverdue.length:"")+(holdOpen.length?"・停留點未放行 "+holdOpen.length:""),
+    tone:!isPublic?"gray":spotOverdue.length?"red":spotFail.length||holdOpen.length?"amber":"green"});
+  var supDaily=pwRecords("supDaily",c.id).filter(function(r){return ["已填報","機關備查"].indexOf(r.status)>=0;});
+  var latestDaily=supDaily.map(function(r){return r.date||"";}).sort().pop()||"";
+  duties.push({key:"sup-daily",title:"監造報表",top:"supervision",module:"daily",
+    status:!isPublic?"一般工程，未套用公共工程法規":!supDaily.length?"尚無正式填報":supDaily.length+" 份・最近 "+latestDaily,
+    tone:!isPublic?"gray":!supDaily.length?"amber":"green"});
+  var audits=pwRecords("qualityAudit",c.id);
+  var auditOpen=audits.filter(function(r){return ["已結案","草稿"].indexOf(r.status)<0;});
+  var auditOverdue=auditOpen.filter(function(r){return r.dueDate&&r.dueDate<today();});
+  duties.push({key:"sup-audit",title:"品質稽核（外部／內部）",top:"supervision",module:"audit",
+    status:!isPublic?"一般工程，未套用公共工程法規":amount<50000000?"未達查核金額，參採辦理":
+      !audits.length?"尚無稽核紀錄":"共 "+audits.length+" 筆・未結案 "+auditOpen.length+(auditOverdue.length?"・逾期 "+auditOverdue.length:""),
+    tone:!isPublic||amount<50000000?"gray":auditOverdue.length?"red":auditOpen.length?"amber":"green"});
+  var checks=DB.checks.filter(function(x){return x.caseId===c.id;});
+  var der=checks.map(checkDerived);
+  var failOpen=der.reduce(function(s,x){return s+x.failOpen;},0);
+  var inProgress=der.filter(function(x){return x.state==="進行中";}).length;
+  var notStarted=der.filter(function(x){return x.state==="未開始";}).length;
+  var discText=disciplineStats(c.id).filter(function(x){return DISCIPLINES.indexOf(x.discipline)>=0;})
+    .map(function(x){return x.discipline+" "+x.records+" 張"+(x.failOpen?"・不合格 "+x.failOpen:"")+(x.overdue?"・逾期 "+x.overdue:"");}).join("／");
+  duties.push({key:"inspection",title:"自主檢查／查驗（土建・消防・機電・職安衛）",top:"site",module:"inspection",
+    status:!checks.length?"尚無紀錄":checks.length+" 張・未開始 "+notStarted+"・進行中 "+inProgress+(failOpen?"・不合格待改善 "+failOpen+" 項":"")+"（"+discText+"）",
+    tone:!checks.length?"amber":failOpen?"red":inProgress+notStarted?"amber":"green"});
+  var defects=DB.defects.filter(function(d){return d.caseId===c.id;});
+  var openDefs=defects.filter(function(d){return ["已結案","作廢"].indexOf(d.status)<0;});
+  var overdueDefs=openDefs.filter(function(d){return d.due&&d.due<today();});
+  duties.push({key:"defects",title:"缺失改善追蹤",top:"site",module:"defects",
+    status:!defects.length?"無缺失紀錄":!openDefs.length?"全數結案":"未結案 "+openDefs.length+(overdueDefs.length?"・逾期 "+overdueDefs.length:""),
+    tone:overdueDefs.length?"red":openDefs.length?"amber":"green"});
+  var logs=DB.daily.filter(function(d){return d.caseId===c.id;}).slice().sort(function(a,b){return a.date<b.date?1:-1;});
+  duties.push({key:"daily",title:"施工日誌（每日紀錄）",top:"site",module:"daily",
+    status:!logs.length?"尚無紀錄":logs.length+" 筆・最近 "+logs[0].date,tone:!logs.length?"amber":"green"});
+  var deducts=pwRecords("deduction",c.id);
+  var deductTotal=deducts.reduce(function(s,d){return s+(Number(d.total)||0);},0);
+  duties.push({key:"audit",title:"查核扣點",top:"public",module:"deduct",
+    status:!deducts.length?"尚無查核紀錄":"累計 "+deductTotal+" 點",tone:deductTotal?"red":"green"});
+  return duties;
+}
+function projectQcPanel(c){
+  var amount=caseAmount(c),fp=flowProgress(c.id),t=tierOf(amount);
+  var h='<div class="card"><div class="row between"><h2 style="margin:0">公共工程品管與監造</h2>'+
+   '<span><span class="tag '+(c.workType==="公共工程"?"amber":"gray")+'">'+esc(c.workType||"一般工程")+'</span> '+
+   '<span class="tag '+(amount?"amber":"gray")+'">'+esc(t.label)+'</span>'+
+   (fp.preMissing.length&&["已完工","已完成","已結案"].indexOf(c.status)<0?' <span class="tag red">開工前未辦 '+fp.preMissing.length+' 項</span>':"")+'</span></div>'+
+   '<p class="small muted">工程金額 '+(amount?money(amount):"未填，請編輯案件填寫以判斷級距")+
+   (amount?'・告示牌 '+esc(t.sign):"")+'</p>'+
+   (amount?'<p class="small muted">'+esc(qcStaffRule(amount))+'</p>':"")+
+   ((c.contractor||c.supervisor)?'<p class="small muted">'+(c.contractor?"施工廠商："+esc(c.contractor):"")+
+     (c.contractor&&c.supervisor?"・":"")+(c.supervisor?"監造單位："+esc(c.supervisor):"")+'</p>':"")+
+   '<button type="button" class="item" style="width:100%;text-align:left;cursor:pointer" onclick="goQC(\'public\',\'flow\',\''+c.id+'\')">'+
+   '<span class="row between"><b>七階段流程檢核（適用步驟）</b><span>'+fp.done+'／'+fp.total+'（'+fp.pct+'%）›</span></span>'+
+   '<span class="bar" style="display:block;margin:8px 0"><i style="width:'+fp.pct+'%"></i></span>'+
+   '<span class="small muted">'+fp.phases.map(function(p){return esc(p.phase)+" "+p.done+"/"+p.total;}).join("・")+'</span></button>';
+  if(fp.preMissing.length&&["已完工","已完成","已結案"].indexOf(c.status)<0)
+    h+='<p class="notice" style="border-color:var(--danger)"><b>開工前未完成：</b>'+
+      esc(fp.preMissing.map(function(x){return x.title;}).join("、"))+'（表單核定後自動勾選流程步驟）</p>';
+  h+='<div class="discgrid four">'+
+    disciplineStats(c.id).filter(function(x){return DISCIPLINES.indexOf(x.discipline)>=0;}).map(function(x){
+      return '<button type="button" class="disc" onclick="UI.checkDisc=\''+x.discipline+'\';goQC(\'site\',\'inspection\',\''+c.id+'\')">'+
+       '<b>'+esc(x.discipline)+'自檢</b><div class="nums">範本 '+x.templates+'・紀錄 '+x.records+'<br>未開始 '+x.notStarted+
+       '・進行中 '+x.inProgress+'・已完成 '+x.done+'<br>不合格 '+x.failOpen+'・逾期未改善 '+x.overdue+'</div></button>';
+    }).join("")+'</div>';
+  h+=projectDuties(c).map(function(d){
+    return '<button type="button" class="item" style="width:100%;text-align:left;cursor:pointer" onclick="goQC(\''+d.top+'\',\''+d.module+'\',\''+c.id+'\')">'+
+     '<span class="row between"><span><b>'+esc(d.title)+'</b><br><span class="small muted">'+esc(d.status)+'</span></span>'+
+     '<span class="tag '+d.tone+'">'+(d.tone==="green"?"已辦":d.tone==="red"?"待辦":d.tone==="amber"?"辦理中":"不適用")+' ›</span></span></button>';
+  }).join("");
+  h+='<p class="small muted">級距與應辦事項依《監造計畫暨品質計畫製作綱要》（109 年 4 月 27 日修正）、《公共工程施工品質管理作業要點》（112 年 5 月 11 日修正）、告示牌要點、進度管理參考要項與查核扣點表（114.10 版）整理，實際辦理以最新公告、招標文件與契約約定為準。</p></div>';
+  return h;
+}
+function qcOverview(){
+  var alerts=qcAlerts();
+  var deductTotal=DB.pw.deduction.filter(function(d){return canSeeCase(d.caseId);})
+    .reduce(function(s,d){return s+(Number(d.total)||0);},0);
+  var active=visibleCases().filter(function(c){return ["已完工","已完成","已結案"].indexOf(c.status)<0;});
+  var shown=active.length?active:visibleCases();
+  var h='<div class="notice blue"><b>辦理順序：</b>招標前監造計畫提報 → 開工前品質／施工計畫核定與人員登錄 → 分項計畫與材料送審合格進場 → 廠商自主檢查（一級）→ 監造抽查與停留點放行（二級）→ 缺失改善、監造報表與品質稽核 → 工程查核（三級）→ 竣工驗收與文件移交。</div>';
+  h+='<div class="grid g4" style="margin-bottom:14px">'+
+   '<div class="kpi'+(alerts.length?" alert":"")+'"><div class="n">'+alerts.length+'</div><div class="t">品管待辦警示</div></div>'+
+   '<button type="button" class="kpi" style="text-align:left;cursor:pointer" onclick="goQC(\'site\',\'defects\')"><div class="n">'+openDefects().length+'</div><div class="t">缺失未結案</div></button>'+
+   '<button type="button" class="kpi" style="text-align:left;cursor:pointer" onclick="goQC(\'public\',\'deduct\')"><div class="n">'+deductTotal+'</div><div class="t">查核累計扣點</div></button>'+
+   '<button type="button" class="kpi" style="text-align:left;cursor:pointer" onclick="goQC(\'supervision\',\'review\')"><div class="n">'+supOpenCount()+'</div><div class="t">監造待辦（送審／抽查／稽核）</div></button></div>';
+  h+='<div class="card"><h2>四分類自檢表（土建・消防・機電・職安衛）</h2>'+discStatsHTML("",false)+
+   '<div class="row">'+DISCIPLINES.map(function(d){
+     return '<button class="btn ghost sm" onclick="UI.checkDisc=\''+d+'\';UI.checkCase=\'\';goQC(\'site\',\'inspection\')">'+d+'自檢表</button>';
+   }).join("")+'</div></div>';
+  if(alerts.length){
+    h+='<div class="card"><h2>逾期／未辦事項（置頂）</h2>'+alerts.map(function(a){
+      return '<button type="button" class="item'+(a.severity>=3?" overdue":"")+'" style="width:100%;text-align:left;cursor:pointer" '+
+       'onclick="goQC(\''+a.top+'\',\''+a.module+'\',\''+a.caseId+'\')"><b>'+esc(a.text)+'</b> ›</button>';
+    }).join("")+'</div>';
+  }
+  h+='<h2 style="font-size:17px;margin:16px 0 10px">各案品管總覽</h2>';
+  if(!shown.length) h+='<div class="empty">尚無案件。建立案件並填工程金額後，這裡會依級距列出應辦品管事項與流程進度。</div>';
+  else h+=shown.map(function(c){
+    return '<p style="margin:0 0 6px"><b>'+esc(c.name)+'</b> <span class="small muted">'+esc(c.status)+'</span></p>'+projectQcPanel(c);
+  }).join("");
+  return h+officialLinksHTML();
+}
+function supSummary(key,r){
+  if(key==="plan"){
+    var c=DB.cases.find(function(x){return x.id===r.caseId;});
+    var list=supervisionChapters(caseAmount(c),r.equipment==="有運轉類機電設備");
+    var done=list.filter(function(ch){return r.checks&&r.checks[ch];}).length;
+    return "章節 "+done+"／"+list.length+"・"+(r.supervisor||"未填監造單位");
+  }
+  if(key==="staff") return (r.personName||"未填姓名")+"・"+(r.title||"未填職稱")+"・"+(r.registerType||"第一次登錄");
+  if(key==="review") return (r.reviewType||"未選類別")+"・"+(r.subject||"未填項目")+"・送審 "+(r.submitDate||"—");
+  if(key==="spot") return (r.checkType||"未選類別")+"・"+(r.itemName||"未填項目")+"・"+(r.location||"未填位置")+"・"+(r.date||"—");
+  if(key==="daily") return (r.date||"未填日期")+"・"+(r.workStatus||"施工中")+"・"+(r.supervisorPerson||"未填監造人員");
+  return (r.auditType||"未選類別")+"・"+(r.auditDate||"未填日期")+"・"+(r.scope||"未填範圍");
+}
+function supWorks(){
+  var h='<div class="notice blue"><b>監造工作順序：</b>監造計畫核定 → 人員登錄 → 送審審查 → 抽查／抽驗與停留點放行 → 監造報表 → 品質稽核。監造是第二級品質保證：先確認廠商自主品管，再抽查查證，不取代廠商一級品管。</div>';
+  h+=pwCaseSel();
+  h+='<div class="modulegrid" role="tablist" aria-label="監造作業模組">'+SUP_MODULE_ORDER.map(function(key){
+    var m=SUP_MODULES[key],count=pwRecords(m.coll).filter(function(r){return canSeeCase(r.caseId);}).length;
+    return '<button type="button" role="tab" aria-selected="'+(UI.supTab===key)+'" class="modulecard'+(UI.supTab===key?" on":"")+
+     '" onclick="UI.supTab=\''+key+'\';render()"><b>'+esc(m.title)+' <span class="tag gray">'+count+' 筆</span></b>'+
+     '<span>'+esc(m.desc)+'</span></button>';
+  }).join("")+'</div>';
+  if(!UI.pwCase) return h+'<div class="empty">請先到「案件」新增案件（填工程金額判斷級距）</div>'+officialLinksHTML();
+  var key=SUP_MODULES[UI.supTab]?UI.supTab:"plan",m=SUP_MODULES[key];
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
+  var list=pwRecords(m.coll,UI.pwCase).slice().sort(function(a,b){return (Number(b.updatedAt)||0)-(Number(a.updatedAt)||0);});
+  h+='<h2 style="font-size:19px;margin:4px 0 8px">'+esc(m.formTitle)+'</h2><p class="small muted">'+esc(m.intro)+'</p>';
+  if(key==="plan"&&caseAmount(c)<1500000)
+    h+='<div class="notice blue">未達 150 萬元：品管要點未強制提報監造計畫（機關得另有規定），以下以簡化 4 章參採檢核。</div>';
+  if(key==="staff"){
+    var amount=caseAmount(c);
+    h+='<div class="notice blue">'+esc(amount>=200000000?"巨額工程：受訓合格監造現場人員至少 2 人。":
+      amount>=50000000?"查核金額以上未達巨額：受訓合格監造現場人員至少 1 人。":
+      "未達查核金額：依契約訂定派駐人員資格與人數，機關得比照登錄。")+'</div>';
+  }
+  h+='<div class="row" style="margin-bottom:12px">'+(canEdit()?'<button class="btn" onclick="editSupRecord(\''+key+'\')">＋ 新增'+esc(m.kind)+'</button>':"")+
+   '<span class="small muted">草稿可先存，正式狀態會檢查必填欄位</span></div>';
+  if(!list.length) h+='<div class="empty">本案尚無'+esc(m.kind)+'</div>';
+  else h+=list.map(function(r){
+    return '<div class="item"><div class="row between"><span class="title">'+esc(supSummary(key,r))+'</span>'+statusTag(r.status||"草稿")+'</div>'+
+     '<div class="small muted">'+esc(caseName(r.caseId))+'</div>'+
+     '<div class="row" style="margin-top:8px">'+
+     (canEdit()?'<button class="btn ghost sm" onclick="editSupRecord(\''+key+'\',\''+r.id+'\')">編輯</button>':"")+
+     '<button class="btn ghost sm" onclick="printSupRecord(\''+key+'\',\''+r.id+'\')">列印</button>'+
+     (canEdit()?'<button class="btn danger sm" onclick="delSupRecord(\''+key+'\',\''+r.id+'\')">刪除</button>':"")+
+     '</div></div>';
+  }).join("");
+  return h+sourceNoteHTML(m.source)+officialLinksHTML();
+}
+function supDefaults(key,c){
+  var d={caseId:c.id||UI.pwCase,status:"草稿",checks:{},caseName:c.name||"",agency:c.client||"",
+    supervisor:c.supervisor||"",contractor:c.contractor||"",submitter:c.contractor||"",
+    reviewer:c.supervisor||"",responsible:c.contractor||"",equipment:"無",registerType:"第一次登錄",
+    reviewType:"整體品質計畫",checkType:"施工抽查",contractorSelfCheck:"未完成",
+    workStatus:"施工中",auditType:"外部稽核（廠商）",date:today(),submitDate:today(),
+    auditDate:today(),joinDate:today()};
+  return d;
+}
+function editSupRecord(key,id){
+  var m=SUP_MODULES[key]; if(!m) return;
+  var c=DB.cases.find(function(x){return x.id===UI.pwCase;})||{};
+  var old=pwRecords(m.coll).find(function(x){return x.id===id;});
+  var r=old?JSON.parse(JSON.stringify(old)):supDefaults(key,c);
+  if(!r.checks) r.checks={};
+  var fieldsHTML=m.fields.map(function(f){
+    var val=r[f[0]]==null?"":r[f[0]];
+    var inner;
+    if(f[2]==="select") inner=sel(f[0],f[3],val||f[3][0]);
+    else if(f[2]==="textarea") inner='<textarea name="'+f[0]+'">'+esc(val)+'</textarea>';
+    else inner=inp(f[0],val,f[2]||"text",f[4]?'placeholder="'+esc(f[4])+'"':"");
+    return fld(f[1],inner);
+  }).join("");
+  if(key==="plan"){
+    var chapters=supervisionChapters(caseAmount(c),true);
+    var required=supervisionChapters(caseAmount(c),r.equipment==="有運轉類機電設備");
+    fieldsHTML+='<h3>監造計畫應含章節（'+esc(caseAmount(c)>=50000000?"5,000 萬元以上":caseAmount(c)>=10000000?"1,000 萬–5,000 萬元":"150 萬–1,000 萬元")+'）</h3>'+
+     chapters.map(function(ch,i){
+       return '<label class="checkline"><input type="checkbox" name="sup_ch_'+i+'" '+(r.checks[ch]?"checked":"")+'>'+
+        '<span><b>'+esc(ch)+'</b> '+(required.indexOf(ch)>=0?'<span class="tag blue">應含</span>':'<span class="tag gray">有運轉設備時應含</span>')+'</span></label>';
+     }).join("");
+  }
+  fieldsHTML+='<div class="notice blue">防呆：選「草稿」可先存；改為正式狀態（核定、通過、合格、放行、已填報、結案等）時，系統會列出尚缺必填欄位並擋下儲存。</div>'+
+   fld("辦理狀態",sel("status",m.statuses,r.status||"草稿"));
+  openForm((id?"編輯":"新增")+m.formTitle,fieldsHTML,function(o){
+    o.caseId=UI.pwCase;
+    if(key==="plan"){
+      o.checks={};
+      supervisionChapters(caseAmount(c),true).forEach(function(ch,i){ o.checks[ch]=!!o["sup_ch_"+i]; delete o["sup_ch_"+i]; });
+    }else o.checks=r.checks||{};
+    var missing=supMissing(key,o,c,id);
+    if(missingToast(missing,m.kind+"（"+o.status+"）尚缺必填")) return;
+    if(id) Object.assign(old,o);
+    else { o.id=uid(); DB.pw[m.coll].push(o); }
+    supAutoFlow(key,o);
+    save(); closeModal(); render(); toast(m.kind+"已儲存（"+o.status+"）");
+  });
+}
+function supMissing(key,o,c,id){
+  var missing=[],amount=caseAmount(c),formal=o.status!=="草稿";
+  if(!formal){
+    [["submitDate","提報／送審日期"],["approvalDate","核定日期"],["joinDate","進駐日期"],
+     ["leaveDate","異動／解職日期"],["auditDate","稽核日期"],["reviewDate","審查日期"],
+     ["dueDate","期限"],["correctionDue","修正期限"],["date","日期"],["closeDate","結案日期"]]
+     .forEach(function(x){optDateField(o,x[0],x[1],missing);});
+    return missing;
+  }
+  if(!o.caseId) missing.push("關聯案件");
+  if(key==="plan"){
+    needField(o,"caseName","工程標案名稱",missing); needField(o,"agency","主辦機關",missing);
+    needField(o,"supervisor","監造單位",missing); needField(o,"supervisorEngineer","監造技師／負責人",missing);
+    needDateField(o,"submitDate","提報日期",missing); needField(o,"holdPoints","檢驗停留點彙整",missing);
+    if(amount<=0) missing.push("工程金額（判斷監造計畫章節級距）");
+    if(o.status==="機關核定"){
+      needDateField(o,"approvalDate","機關核定日期",missing);
+      dateOrderField(o,"submitDate","approvalDate","提報日期","核定日期",missing);
+      supervisionChapters(amount,o.equipment==="有運轉類機電設備").forEach(function(ch){
+        if(!o.checks||!o.checks[ch]) missing.push("章節「"+ch+"」");
+      });
+    }
+    if(o.status==="退回修正") needField(o,"note","退回修正意見",missing);
+  }else if(key==="staff"){
+    needField(o,"caseName","工程標案名稱",missing); needField(o,"supervisor","監造單位",missing);
+    needField(o,"personName","監造現場人員姓名",missing); needField(o,"title","職稱",missing);
+    needField(o,"specialty","專長／專業類別",missing); needField(o,"certNo","資格／受訓證明",missing);
+    needDateField(o,"joinDate","進駐日期",missing);
+    if(amount>=50000000) needField(o,"personPhone","聯絡電話",missing);
+    if((o.registerType||"第一次登錄")!=="第一次登錄"){
+      needField(o,"changeReason","異動／解職原因",missing);
+      needDateField(o,"leaveDate","異動／解職日期",missing);
+    }
+  }else if(key==="review"){
+    needField(o,"reviewType","送審類別",missing); needField(o,"subject","送審文件／項目名稱",missing);
+    needField(o,"submitter","提報單位／人員",missing); needDateField(o,"submitDate","送審日期",missing);
+    needField(o,"reviewer","審查人員／單位",missing);
+    if(["審查通過","退回修正","機關核定"].indexOf(o.status)>=0){
+      needDateField(o,"reviewDate","審查日期",missing);
+      dateOrderField(o,"submitDate","reviewDate","送審日期","審查日期",missing);
+      needField(o,"opinion","審查意見（無意見請填「無意見」）",missing);
+    }
+    if(o.status==="退回修正"){
+      needDateField(o,"correctionDue","修正重送期限",missing);
+      dateOrderField(o,"reviewDate","correctionDue","審查日期","修正重送期限",missing);
+    }
+  }else if(key==="spot"){
+    needField(o,"checkType","抽查／抽驗類別",missing); needField(o,"itemName","抽查項目",missing);
+    needField(o,"location","抽查位置",missing); needDateField(o,"date","抽查日期",missing);
+    needField(o,"standard","抽查／抽驗標準（量化值與容許誤差）",missing);
+    needField(o,"method","抽查方法／檢驗工具",missing); needField(o,"inspector","監造抽查人員",missing);
+    if(["合格","不合格","待複驗","已放行"].indexOf(o.status)>=0){
+      needField(o,"measuredValue","實測／抽驗結果值",missing);
+      needField(o,"judgement","判定說明",missing);
+    }
+    if(o.checkType==="檢驗停留點"&&["合格","已放行"].indexOf(o.status)>=0){
+      if(o.contractorSelfCheck!=="已完成") missing.push("廠商自主檢查（停留點放行前須先完成）");
+      needField(o,"nextProcess","放行後下一工序",missing);
+    }
+    if(o.checkType==="材料與設備抽驗"&&["合格","已放行"].indexOf(o.status)>=0){
+      needField(o,"sampleNo","取樣編號",missing); needField(o,"lab","檢驗單位／實驗室",missing);
+      needField(o,"reportNo","檢（試）驗報告編號",missing);
+    }
+    if(["不合格","待複驗"].indexOf(o.status)>=0){
+      needField(o,"responsible","改善責任單位",missing);
+      needDateField(o,"dueDate","改善期限",missing);
+      dateOrderField(o,"date","dueDate","抽查日期","改善期限",missing);
+    }
+  }else if(key==="daily"){
+    needDateField(o,"date","報表日期",missing); needField(o,"supervisorPerson","監造現場人員",missing);
+    if((o.workStatus||"施工中")==="施工中"){
+      needField(o,"workItems","今日施工項目與位置",missing);
+      needField(o,"spotCheckSummary","今日抽查／抽驗情形（無抽查請填原因）",missing);
+      needField(o,"progress","進度情形",missing);
+    }else needField(o,"instructions","停工／無施工原因與監造指示",missing);
+    var dup=pwRecords("supDaily",o.caseId).some(function(r){
+      return r.id!==id&&r.status!=="草稿"&&r.date===o.date;
+    });
+    if(dup) missing.push("同一案件 "+o.date+" 已有正式監造報表，請編輯既有報表，避免重複填報");
+  }else if(key==="audit"){
+    needField(o,"auditType","稽核類別（外部／內部）",missing);
+    needDateField(o,"auditDate","稽核日期",missing);
+    needField(o,"auditor","稽核人員",missing); needField(o,"scope","稽核範圍",missing);
+    if(["待矯正","待複查","已結案"].indexOf(o.status)>=0){
+      needField(o,"findings","稽核發現／不符合事項",missing);
+      needField(o,"correctiveAction","矯正與預防措施",missing);
+      needField(o,"responsible","改善責任單位",missing);
+      needDateField(o,"dueDate","改善期限",missing);
+    }
+    if(o.status==="已結案"){
+      needDateField(o,"closeDate","結案日期",missing);
+      dateOrderField(o,"auditDate","closeDate","稽核日期","結案日期",missing);
+      needField(o,"result","複查結論",missing);
+    }
+  }
+  return missing;
+}
+function setFlowKeys(caseId,keys){
+  if(!caseId) return;
+  if(!DB.flow[caseId]) DB.flow[caseId]={};
+  keys.forEach(function(k){DB.flow[caseId][k]=true;});
+}
+function supAutoFlow(key,o){
+  var keys=[];
+  if(key==="plan"&&o.status==="機關核定") keys=["t7","b6"];
+  else if(key==="staff"&&["機關核定","已填報工程會系統"].indexOf(o.status)>=0) keys=["b7"];
+  else if(key==="review"&&["審查通過","機關核定"].indexOf(o.status)>=0){
+    var rt=o.reviewType||"";
+    if(rt.indexOf("品質計畫")>=0) keys.push("b1");
+    if(rt.indexOf("施工計畫")>=0) keys.push("b9");
+    if(/材料|設備|器材/.test(rt)) keys.push("b10");
+    if(rt.indexOf("竣工")>=0) keys.push("f1");
+  }else if(key==="spot"&&["合格","已放行"].indexOf(o.status)>=0) keys=["c11"];
+  else if(key==="daily"&&["已填報","機關備查"].indexOf(o.status)>=0) keys=["c6"];
+  else if(key==="audit"&&o.status==="已結案") keys=["c13"];
+  setFlowKeys(o.caseId,keys);
+}
+function delSupRecord(key,id){
+  var m=SUP_MODULES[key];
+  askSure("確定刪除這筆"+m.kind+"？",function(){
+    DB.pw[m.coll]=DB.pw[m.coll].filter(function(x){return x.id!==id;});
+    save(); render(); toast("已刪除");
+  });
+}
+function printSupRecord(key,id){
+  var m=SUP_MODULES[key],r=pwRecords(m.coll).find(function(x){return x.id===id;});
+  if(!r) return;
+  var rows=m.fields.map(function(f){
+    return "<tr><th>"+esc(f[1].replace(/ \*$/,""))+"</th><td>"+esc(r[f[0]]||"—")+"</td></tr>";
+  }).join("");
+  var checks="";
+  if(key==="plan"&&r.checks) checks="<h3>監造計畫章節</h3><p>"+
+    Object.keys(r.checks).map(function(ch){return (r.checks[ch]?"☑ ":"☐ ")+esc(ch);}).join("、")+"</p>";
+  printHTML(m.formTitle,"<p>案件："+esc(caseName(r.caseId))+"｜辦理狀態："+esc(r.status||"草稿")+"</p>"+
+   "<table>"+rows+"</table>"+checks+"<p class='small'>"+esc(m.source)+"</p>");
+}
+function tierModule(){
+  var amount=Math.max(0,Math.floor(Number(String(UI.tierAmount||"").replace(/[,\s]/g,""))||0));
+  var cases=visibleCases();
+  var h='<p class="small muted">輸入工程金額，判斷公告／1,000 萬／2,000 萬／查核／巨額級距，以及監造計畫、品質計畫應含章節。</p>';
+  if(cases.length) h+=fld("帶入案件工程金額",'<select onchange="var c=DB.cases.find(function(x){return x.id===this.value});if(c){UI.tierAmount=String(caseAmount(c));UI.pwCase=c.id;render()}">'+
+    '<option value="">選擇案件…</option>'+cases.map(function(c){
+      return '<option value="'+c.id+'">'+esc(c.name)+'（'+money(caseAmount(c))+'）</option>';}).join("")+'</select>');
+  h+=fld("工程金額（新臺幣元；品管要點以採購標案預算金額認定，契約變更後以變更後契約金額）",
+    '<input type="text" inputmode="numeric" placeholder="例如 35000000" value="'+esc(UI.tierAmount||"")+'" oninput="UI.tierAmount=this.value;render();var i=document.querySelector(\'.main input[inputmode]\');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}">');
+  h+='<div class="row" style="margin-bottom:14px">'+[1500000,8000000,10000000,20000000,50000000,200000000].map(function(v){
+    return '<button class="btn ghost sm" onclick="UI.tierAmount=\''+v+'\';render()">'+esc(v>=100000000?(v/100000000)+" 億元":(v/10000)+" 萬元")+'</button>';
+  }).join("")+'</div>';
+  if(amount>0){
+    var t=tierOf(amount);
+    var rows=[
+     ["公告金額（150 萬元）",amount>=1500000,"進度管理參考要項參採對象；品質計畫、監造計畫、系統填報、檢驗實驗室、品管費用編列門檻"],
+     ["品質計畫（150 萬元以上）",amount>=1500000,amount>=10000000?"整體＋分項品質計畫":"僅需整體品質計畫（未達 1,000 萬元）"],
+     ["小型工程查核重點（公告金額以上未達 1,000 萬元）",amount>=1500000&&amount<10000000,"查核以扣點表標「小」項目為重點"],
+     ["1,000 萬元級距",amount>=10000000,"整體品質計畫增列計畫範圍、品質管理標準、文件紀錄管理系統；分項品質計畫於分項施工前提報"],
+     ["品管人員設置（2,000 萬元以上）",amount>=20000000,qcStaffRule(amount)],
+     ["查核金額（工程 5,000 萬元）",amount>=50000000,"告示牌增列品管／職安衛人員與透視圖或平面位置圖；品質計畫全章節；品管人員專職"],
+     ["巨額（工程 2 億元）",amount>=200000000,"告示牌再增工程效益；品管人員至少 2 人"]];
+    h+='<div class="card"><h2>'+money(amount)+'（'+esc(t.label)+'）</h2>'+
+     '<p>告示牌級距：<b>'+esc(t.label)+'</b>，規格原則 <b>'+esc(t.sign)+'</b>（機關得調整）</p>'+
+     '<p>'+esc(qcStaffRule(amount))+'</p></div>';
+    h+=rows.map(function(r){
+      return '<div class="item"><span class="tag '+(r[1]?"green":"gray")+'">'+(r[1]?"適用":"未達")+'</span> '+
+       '<b>'+esc(r[0])+'</b><div class="small muted">'+esc(r[2])+'</div></div>';
+    }).join("");
+    h+='<div class="grid g2"><div class="card"><h2>監造計畫應含章節</h2><p class="small muted">'+
+     esc(amount>=1500000?"150 萬元以上應提報":"未達 150 萬元，參採簡化章節")+'</p><p>'+
+     esc(supervisionChapters(amount,false).join("、"))+'；含運轉類機電設備另加「設備功能運轉測試抽驗程序及標準」。</p></div>'+
+     '<div class="card"><h2>整體品質計畫應含章節</h2><p class="small muted">'+
+     esc(amount>=1500000?"150 萬元以上應提報":"未達 150 萬元，參採簡化章節")+'</p><p>'+
+     esc(qualityChapters(amount,false,false).join("、"))+'；含運轉類機電設備另加「設備功能運轉檢測程序及標準」。</p></div></div>';
+    h+='<div class="row"><button class="btn" onclick="goQC(\'supervision\',\'plan\')">監造計畫檢核</button>'+
+     '<button class="btn ghost" onclick="goQC(\'public\',\'sign\')">用此金額填告示牌</button>'+
+     '<button class="btn ghost" onclick="goQC(\'public\',\'plan\')">品質計畫檢核</button>'+
+     '<button class="btn ghost" onclick="goQC(\'public\',\'staff\')">品管人員登錄</button>'+
+     '<button class="btn ghost" onclick="goQC(\'public\',\'deduct\')">查核扣點</button></div>';
+  }
+  return h+sourceNoteHTML("金額門檻依品管要點（112 年 5 月 11 日修正）、監造／品質計畫製作綱要（109 年 4 月 27 日修正）與告示牌要點；公告金額 150 萬元、工程查核金額 5,000 萬元、工程巨額 2 億元為政府採購金額級距")+officialLinksHTML();
+}
+function progressEntriesHTML(){
+  var list=(DB.progressEntries||[]).filter(function(e){return canSeeCase(e.caseId);})
+    .slice().sort(function(a,b){return a.date<b.date?1:-1;});
+  var h='<div class="card"><div class="row between"><h2 style="margin:0">標單項目進度數量</h2>'+
+   (canEdit()?'<button class="btn" onclick="editProgressEntry()">＋ 新增進度數量</button>':"")+'</div>'+
+   '<p class="small muted">累計完成數量超過契約／計畫數量時會擋下；如屬變更設計，請先修訂計畫數量並於備註說明。</p>';
+  if(!list.length) return h+'<div class="empty">尚無進度數量紀錄</div></div>';
+  var totals={};
+  list.forEach(function(e){
+    var k=e.caseId+"|"+e.itemName+"|"+e.unit;
+    if(!totals[k]) totals[k]={planned:0,completed:0};
+    totals[k].planned=Math.max(totals[k].planned,Number(e.plannedQty)||0);
+    totals[k].completed+=Number(e.completedQty)||0;
+  });
+  h+='<table class="resp"><thead><tr><th>日期</th><th>案件／項目</th><th class="num">計畫數量</th><th class="num">本次完成</th><th class="num">累計完成率</th><th></th></tr></thead><tbody>'+
+   list.map(function(e){
+     var total=totals[e.caseId+"|"+e.itemName+"|"+e.unit];
+     var pct=total.planned?Math.min(100,Math.round(total.completed/total.planned*1000)/10):0;
+     return '<tr><td data-l="日期">'+esc(e.date)+'</td><td data-l="案件／項目"><b>'+esc(e.itemName)+'</b><div class="tiny muted">'+
+      esc(caseName(e.caseId))+(e.note?"・"+esc(e.note):"")+'</div></td>'+
+      '<td data-l="計畫數量" class="num">'+num(e.plannedQty)+' '+esc(e.unit)+'</td>'+
+      '<td data-l="本次完成" class="num">'+num(e.completedQty)+' '+esc(e.unit)+'</td>'+
+      '<td data-l="累計完成率" class="num">'+pct+'%</td><td>'+
+      (canEdit()?'<button class="btn ghost sm" onclick="editProgressEntry(\''+e.id+'\')">編輯</button> '+
+       '<button class="btn danger sm" onclick="delProgressEntry(\''+e.id+'\')">刪除</button>':"")+'</td></tr>';
+   }).join("")+'</tbody></table></div>';
+  return h;
+}
+function editProgressEntry(id){
+  var e=(DB.progressEntries||[]).find(function(x){return x.id===id;})||
+    {caseId:UI.pwCase||(visibleCases()[0]||{}).id||"",itemName:"",unit:"㎡",plannedQty:"",completedQty:"",date:today(),note:""};
+  openForm(id?"編輯進度數量":"新增進度數量",
+    fld("案件",sel("caseId",caseOpts(true),e.caseId))+
+    '<div class="frow">'+fld("標單項目 *",inp("itemName",e.itemName,"text","required"))+
+    fld("單位 *",inp("unit",e.unit))+'</div>'+
+    '<div class="frow">'+fld("契約／計畫數量 *",inp("plannedQty",e.plannedQty,"number",'step="any" min="0"'))+
+    fld("本次完成數量 *",inp("completedQty",e.completedQty,"number",'step="any" min="0"'))+'</div>'+
+    fld("進度日期",inp("date",e.date,"date"))+
+    fld("備註（變更設計修訂計畫數量時說明）",'<textarea name="note">'+esc(e.note||"")+'</textarea>'),
+    function(o){
+      o.plannedQty=Number(o.plannedQty); o.completedQty=Number(o.completedQty);
+      var missing=[];
+      if(!o.caseId) missing.push("工地案件");
+      if(!o.itemName.trim()) missing.push("標單項目");
+      if(!o.unit.trim()) missing.push("單位");
+      needDateField(o,"date","進度日期",missing);
+      if(!(o.plannedQty>0)) missing.push("契約／計畫數量（須大於 0）");
+      if(!(o.completedQty>=0)) missing.push("當日完成數量不可為負數");
+      if(missingToast(missing,"進度數量尚缺必填")) return;
+      var doneBefore=(DB.progressEntries||[]).filter(function(x){
+        return x.id!==id&&x.caseId===o.caseId&&x.itemName===o.itemName.trim()&&x.unit===o.unit.trim();
+      }).reduce(function(s,x){return s+(Number(x.completedQty)||0);},0);
+      if(doneBefore+o.completedQty>o.plannedQty){
+        toast("完成數量超量："+o.itemName+" 此前累計 "+num(doneBefore)+o.unit+"，加本次 "+
+          num(o.completedQty)+o.unit+" 已超過計畫數量 "+num(o.plannedQty)+o.unit+
+          "；如屬變更設計，請先修訂計畫數量並於備註說明");
+        return;
+      }
+      o.itemName=o.itemName.trim(); o.unit=o.unit.trim();
+      if(id) Object.assign(e,o);
+      else { o.id=uid(); DB.progressEntries.push(o); }
+      save(); closeModal(); render(); toast("進度數量已儲存");
+    });
+}
+function delProgressEntry(id){
+  askSure("確定刪除這筆進度數量？",function(){
+    DB.progressEntries=DB.progressEntries.filter(function(x){return x.id!==id;});
+    save(); render(); toast("已刪除");
+  });
 }
 
 /* ================= AI 草稿助理 ================= */
@@ -2079,7 +3406,7 @@ function vSettings(){
     '<label class="btn ghost" style="cursor:pointer">匯入 JSON 備份<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(this)"></label>'+
     '<button class="btn ghost" onclick="exportHTML(false)">匯出空白公版 HTML</button>'+
     '<button class="btn ghost" onclick="exportHTML(true)">匯出含資料 HTML</button></div>'+
-    '<p class="small muted">版本：'+APP_VERSION+'。JSON 備份包含四分類範本、檢查紀錄與照片本體（檔案會較大）；匯入依各紀錄更新時間合併，不覆蓋較新的紀錄。單一 HTML 檔可直接傳給別人開啟使用；「含資料」版會把目前資料（含帳號雜湊）一起打包，分享前請確認內容。API Key 不會被匯出到備份或 HTML。</p></div>';
+    '<p class="small muted">版本：'+APP_VERSION+'。JSON 備份包含四分類範本、檢查紀錄、監造六模組表單、進度數量與照片本體（檔案會較大）；匯入依各紀錄更新時間合併，不覆蓋較新的紀錄。單一 HTML 檔可直接傳給別人開啟使用；「含資料」版會把目前資料（含帳號雜湊）一起打包，分享前請確認內容。API Key 不會被匯出到備份或 HTML。</p></div>';
   h+='<div class="card"><h2>PWA 安裝與部署</h2>'+
     '<p class="small">本頁已內建 manifest 與 service worker 註冊程式碼。匯出 HTML 後部署到 GitHub Pages 等靜態空間，再把 manifest.json 與 sw.js 放在同目錄，即可「加入主畫面」安裝並離線開啟。</p>'+
     '<div class="row"><button class="btn ghost" onclick="downloadManifest()">下載 manifest.json</button>'+
@@ -2250,7 +3577,7 @@ function downloadManifest(){
 }
 function downloadSW(){
   download("sw.js",
-    "const CACHE='gongdi-v2-20261220';\n"+
+    "const CACHE='gongdi-v3-20261221';\n"+
     "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json'])).then(()=>self.skipWaiting()));});\n"+
     "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()));});\n"+
     "self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r;}).catch(()=>caches.match(e.request)));});\n",
