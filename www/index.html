@@ -156,9 +156,11 @@ textarea{min-height:76px;resize:vertical}
   #printArea table{width:100%;border-collapse:collapse}
   #printArea th,#printArea td{border:1px solid #888;padding:6px 8px;color:#000}
   #printArea img{max-width:100%}
+  #printArea .export-page{page-break-after:always}
+  @page{size:A4 portrait;margin:12mm}
 }
 </style>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0f3d2e"><link rel="icon" href="icon.svg"></head>
+</head>
 <body>
 <div id="app"></div>
 <div id="modalRoot"></div>
@@ -188,7 +190,7 @@ var SEED_SERVICES = [
  ["衛浴設備","套",38000],["廚具安裝","式",95000],["清潔細清","坪",600]
 ].map(function(s){ return {id:uid()+Math.random(),name:s[0],unit:s[1],price:s[2]}; });
 
-var APP_VERSION = "v1.2.1（日期驗證修正）";
+var APP_VERSION = "v1.3（匯出中心）";
 var DISCIPLINES = ["土建","消防","機電","職安衛"];
 var DISC_FILTERS = ["全部","土建","消防","機電","職安衛","未分類"];
 /* 預載自檢範本：土建10／消防9／機電10／職安衛13，與主空間一致。
@@ -691,7 +693,7 @@ function logout(){ DB.session=null; save(); render(); }
 /* ================= 主框架 ================= */
 var NAV = [
  ["overview","總覽","▦",""],["cases","案件","▤",""],["schedules","排程派工","◷",""],["workers","師傅名冊","⚒",""],
- ["photos","施工照片","▣","現場"],["qc","品管監造中心","✓","品管監造"],
+ ["photos","施工照片","▣","現場"],["qc","品管監造中心","✓","品管監造"],["exports","匯出中心","⇩","品管監造"],
  ["quotes","報價單","$","經營"],["finance","材料收支","⇄","經營"],["calc","施工計算","∑","經營"],
  ["ai","AI 草稿助理","✎","工具"],["settings","設定與帳號","⚙","工具"]
 ];
@@ -716,15 +718,15 @@ function render(){
     '<button class="btn ghost sm" style="margin-top:8px" onclick="logout()">登出／切換帳號</button></div></aside>';
   var bottom = '<nav class="bottomnav">'+
     [["overview","總覽","▦"],["cases","案件","▤"],["schedules","排程","◷"],["qc","監造","✓"],["more","更多","≡"]].map(function(n){
-      var on = UI.view===n[0] || (n[0]==="more" && ["workers","photos","quotes","finance","calc","ai","settings"].indexOf(UI.view)>=0);
+      var on = UI.view===n[0] || (n[0]==="more" && ["workers","photos","exports","quotes","finance","calc","ai","settings"].indexOf(UI.view)>=0);
       return '<button class="'+(on?"on":"")+'" onclick="'+(n[0]==="more"?"openMore()":"go('"+n[0]+"')")+'"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
     }).join("")+'</nav>';
   var views={overview:vOverview,cases:vCases,schedules:vSchedules,workers:vWorkers,photos:vPhotos,
-    quotes:vQuotes,finance:vFinance,calc:vCalc,qc:vQC,pw:vPW,ai:vAI,settings:vSettings};
+    quotes:vQuotes,finance:vFinance,calc:vCalc,qc:vQC,pw:vPW,exports:vExports,ai:vAI,settings:vSettings};
   document.getElementById("app").innerHTML = '<div class="shell">'+side+'<main class="main">'+(views[UI.view]||vOverview)()+'</main></div>'+bottom;
 }
 function openMore(){
-  var items = NAV.filter(function(n){ return ["workers","photos","quotes","finance","calc","ai","settings"].indexOf(n[0])>=0 && (canFinance()||(n[0]!=="quotes"&&n[0]!=="finance")); });
+  var items = NAV.filter(function(n){ return ["workers","photos","exports","quotes","finance","calc","ai","settings"].indexOf(n[0])>=0 && (canFinance()||(n[0]!=="quotes"&&n[0]!=="finance")); });
   openModal("更多功能", items.map(function(n){
     return '<button class="navbtn" onclick="closeModal();go(\''+n[0]+'\')"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
   }).join("")+'<button class="navbtn" onclick="closeModal();logout()"><span class="ic">⇥</span>登出／切換帳號</button>');
@@ -959,7 +961,7 @@ function vOverview(){
   if(canManage()){
     var qAlerts=qcAlerts();
     h+='<div class="card"><div class="row between"><h2 style="margin:0">品管監造待辦</h2>'+
-      '<button class="btn ghost sm" onclick="goQC(\'overview\')">流程總覽</button></div>'+
+      '<span class="row"><button class="btn ghost sm" onclick="go(\'exports\')">匯出中心</button><button class="btn ghost sm" onclick="goQC(\'overview\')">流程總覽</button></span></div>'+
       '<p class="small muted">監造待辦（送審／抽查／稽核）<b>'+supOpenCount()+'</b> 件・品管警示 <b>'+qAlerts.length+'</b> 件</p>'+
       (qAlerts.length?qAlerts.slice(0,5).map(function(a){
         return '<button type="button" class="item'+(a.severity>=3?" overdue":"")+'" style="width:100%;text-align:left;cursor:pointer" onclick="goQC(\''+a.top+'\',\''+a.module+'\',\''+a.caseId+'\')"><b>'+esc(a.text)+'</b> ›</button>';
@@ -3373,6 +3375,599 @@ async function runAI(){
   }
 }
 
+/* ================= 匯出中心（v1.3，與主空間同步） =================
+   八種官方格式 A4 表單單筆匯出＋十類批次報表（合併列印／CSV／ZIP）。
+   權限：管理員／工地主任全部；師傅僅每日紀錄、自主檢查、缺失、照片、進度
+   （無金額、無監造表單）；唯讀業主僅指定案件的照片與進度。
+   欄位依工程會監造計畫暨品質計畫製作綱要（109.04.27）與
+   公共工程施工品質管理作業要點（112.05.11）整理；機關／契約範本優先。 */
+var EXP_META=[
+ ["daily","每日紀錄","施工日誌：天氣、出工、機具、施作與異常"],
+ ["inspection","自主檢查","土建／消防／機電／職安衛檢查表與逐項結果"],
+ ["defects","缺失改善追蹤","缺失、責任單位、期限、改善與複驗"],
+ ["supervision","監造報表","監造逐日施工、抽查、進度與指示"],
+ ["review","送審審查","計畫、圖說、材料送審與審查意見"],
+ ["spotcheck","監造抽查／停留點放行","抽查抽驗、實測值、判定與放行"],
+ ["audit","品質稽核","稽核發現、矯正預防與複查結案"],
+ ["photos","照片牆","依日期排列施工照片與說明"],
+ ["progress","施工進度","標單項目計畫量、完成量與完成率"],
+ ["finance","報價收支","報價與收支（僅主任以上）"]];
+var EXP_LABEL={}; EXP_META.forEach(function(m){ EXP_LABEL[m[0]]=m[1]; });
+function expAllowed(){
+  var m=me(); if(!m) return [];
+  if(m.role==="admin"||m.role==="director") return EXP_META.map(function(x){return x[0];});
+  if(m.role==="worker") return ["daily","inspection","defects","photos","progress"];
+  return ["photos","progress"];
+}
+function expState(){
+  if(!UI.exp){
+    var types={};
+    expAllowed().forEach(function(t){ if(t!=="finance") types[t]=true; });
+    UI.exp={caseId:"",from:"",to:"",types:types,pick:{}};
+  }
+  return UI.exp;
+}
+function expInSel(caseId,date){
+  var s=expState();
+  if(s.caseId && caseId!==s.caseId) return false;
+  if(!canSeeCase(caseId)) return false;
+  if(!s.from && !s.to) return true;
+  if(!date) return false;
+  return (!s.from||date>=s.from)&&(!s.to||date<=s.to);
+}
+function expSort(list,dateFn){
+  return list.slice().sort(function(a,b){
+    var da=dateFn(a)||"",db=dateFn(b)||"";
+    return da<db?-1:da>db?1:0;
+  });
+}
+function expGroups(){
+  var quotes=canFinance()?DB.quotes.filter(function(q){
+    return (!q.caseId||canSeeCase(q.caseId))&&expInSel(q.caseId||expState().caseId,q.date)&&
+      (!expState().caseId||q.caseId===expState().caseId);
+  }):[];
+  var fin=canFinance()?DB.finance.filter(function(f){
+    return expInSel(f.caseId||expState().caseId,f.date)&&
+      (!expState().caseId||f.caseId===expState().caseId);
+  }):[];
+  return {
+    daily:expSort(DB.daily.filter(function(d){return expInSel(d.caseId,d.date);}),function(d){return d.date;}),
+    inspection:expSort(DB.checks.filter(function(c){return expInSel(c.caseId,c.date);}),function(c){return c.date;}),
+    defects:expSort(DB.defects.filter(function(d){return expInSel(d.caseId,d.foundDate||d.due);}),function(d){return d.foundDate||d.due;}),
+    supervision:expSort(DB.pw.supDaily.filter(function(r){return expInSel(r.caseId,r.date);}),function(r){return r.date;}),
+    review:expSort(DB.pw.review.filter(function(r){return expInSel(r.caseId,r.submitDate);}),function(r){return r.submitDate;}),
+    spotcheck:expSort(DB.pw.spot.filter(function(r){return expInSel(r.caseId,r.date);}),function(r){return r.date;}),
+    audit:expSort(DB.pw.qualityAudit.filter(function(r){return expInSel(r.caseId,r.auditDate);}),function(r){return r.auditDate;}),
+    photos:expSort(DB.photos.filter(function(p){return expInSel(p.caseId,p.date);}),function(p){return p.date;}),
+    progress:expSort((DB.progressEntries||[]).filter(function(e){return expInSel(e.caseId,e.date);}),function(e){return e.date;}),
+    financeCount:quotes.length+fin.length,quotes:quotes,finance:fin
+  };
+}
+function expCount(g,t){ return t==="finance"?g.financeCount:g[t].length; }
+function expSelected(){
+  var s=expState(),allowed=expAllowed();
+  return EXP_META.map(function(m){return m[0];}).filter(function(t){
+    return s.types[t]&&allowed.indexOf(t)>=0;
+  });
+}
+/* ---- CSV（UTF-8 BOM，Excel 可直接開啟） ---- */
+function csvText(rows){
+  return "\uFEFF"+rows.map(function(r){
+    return r.map(function(v){
+      var s=String(v==null?"":v);
+      return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+    }).join(",");
+  }).join("\r\n");
+}
+function expSafeName(s){ return String(s||"報表").replace(/[\\/:*?"<>|]/g,"-").slice(0,80)||"報表"; }
+function expDownloadBlob(name,blob){
+  var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=expSafeName(name);
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},600);
+}
+function expDownloadCsv(name,rows){
+  expDownloadBlob(name,new Blob([csvText(rows)],{type:"text/csv;charset=utf-8"}));
+}
+function supFieldRows(key,r){
+  return SUP_MODULES[key].fields.map(function(f){
+    return [f[1].replace(/ \*$/,""),r[f[0]]==null?"":r[f[0]]];
+  });
+}
+function expCsvRows(g,type){
+  var i;
+  if(type==="daily") return [["案件","日期","天氣","出工總人數","出工明細","機具設備","今日施作","進場材料","異常待處理","現場負責人"]]
+    .concat(g.daily.map(function(d){return [caseName(d.caseId),d.date,d.weather,d.workers||"",d.manpower||"",d.machines||"",d.work||"",d.materials||"",d.issues||"",d.supervisor||""];}));
+  if(type==="inspection"){
+    var rows=[["案件","檢查日期","分類","範本","檢查位置","施工單位","檢查人","整體結果","項次","檢查時機","檢查項目","檢查標準","設計值","實測值","結果","危害因素","控制措施","負責人","改善期限","備註"]];
+    g.inspection.forEach(function(c){
+      var items=c.items||[];
+      if(!items.length) rows.push([caseName(c.caseId),c.date,c.discipline||"未分類",c.templateName||c.type,c.location||"",c.contractor||"",c.inspector||"",c.status||"","","","","","","","","","","",c.dueDate||"",c.note||""]);
+      items.forEach(function(x,idx){
+        rows.push([caseName(c.caseId),c.date,c.discipline||"未分類",c.templateName||c.type,c.location||"",c.contractor||"",c.inspector||"",c.status||"",
+          idx+1,x.timing,x.item,x.standard,x.design,x.measured,x.result,x.hazard,x.controlMeasure,x.owner||c.responsible||"",x.due||c.dueDate||"",x.note]);
+      });
+    });
+    return rows;
+  }
+  if(type==="defects") return [["案件","缺失編號","分類","範本","缺失項目","位置","說明","嚴重程度","責任單位","發現日期","改善期限","狀態","改善情形","複驗結果","複驗日期","作廢原因"]]
+    .concat(g.defects.map(function(d){return [caseName(d.caseId),d.no||"",d.discipline||"未分類",d.templateName||"",d.title,d.location||"",d.desc||"",d.severity||"",d.responsible||d.owner||"",d.foundDate||"",d.due||"",d.status,d.improvement||"",d.recheckResult||"",d.recheckDate||"",d.voidReason||""];}));
+  if(type==="supervision"||type==="review"||type==="spotcheck"||type==="audit"){
+    var key={supervision:"daily",review:"review",spotcheck:"spot",audit:"audit"}[type];
+    var labels=SUP_MODULES[key].fields.map(function(f){return f[1].replace(/ \*$/,"");});
+    var head=["案件","表單種類","辦理狀態"].concat(canFinance()?["工程金額"]:[]).concat(labels);
+    return [head].concat(g[type].map(function(r){
+      var c=DB.cases.find(function(x){return x.id===r.caseId;});
+      return [caseName(r.caseId),SUP_MODULES[key].kind,r.status||"草稿"]
+        .concat(canFinance()?[caseAmount(c)]:[])
+        .concat(SUP_MODULES[key].fields.map(function(f){return r[f[0]]==null?"":r[f[0]];}));
+    }));
+  }
+  if(type==="photos") return [["案件","拍攝日期","分類","說明"]]
+    .concat(g.photos.map(function(p){return [caseName(p.caseId),p.date,p.category,p.caption||""];}));
+  if(type==="progress") return [["案件","日期","工程項目","單位","計畫數量","當日完成數量","備註"]]
+    .concat(g.progress.map(function(e){return [caseName(e.caseId),e.date,e.itemName,e.unit,e.plannedQty,e.completedQty,e.note||""];}));
+  if(type==="finance"){
+    var fr=[["類別","案件","日期","標題／項目","分類／客戶","金額","狀態","備註"]];
+    g.quotes.forEach(function(q){
+      fr.push(["報價單",caseName(q.caseId),q.date,q.title,q.client||"",Math.round(quoteTotals(q).total),q.status,q.notes||""]);
+      (q.items||[]).forEach(function(it){
+        fr.push(["報價明細",caseName(q.caseId),q.date,it.name,it.unit,Math.round((Number(it.qty)||0)*(Number(it.price)||0)),
+          "單價 "+it.price+" × "+it.qty,q.title]);
+      });
+    });
+    g.finance.forEach(function(f){
+      fr.push([f.type,caseName(f.caseId),f.date,f.title,f.category,Number(f.amount)||0,"",f.notes||""]);
+    });
+    return fr;
+  }
+  return [[]];
+}
+/* ---- 官方格式表單（A4 列印） ---- */
+function expFooter(source){
+  return '<p style="color:#555;font-size:12px;margin-top:14px">表單來源：'+esc(source)+
+    '。欄位依工程會監造計畫暨品質計畫製作綱要（109.04.27）與公共工程施工品質管理作業要點（112.05.11）整理；'+
+    '機關或契約另有範本時，以機關／契約範本為準。產出日期：'+today()+'・工程工地管理（公版）'+APP_VERSION+'</p>';
+}
+function expSignatures(labels){
+  return '<table style="margin-top:18px"><tr>'+labels.map(function(l){
+    return '<td style="width:'+Math.floor(100/labels.length)+'%"><b>'+esc(l)+'</b><br><br>簽名：＿＿＿＿＿＿＿＿<br><br>日期：＿＿＿＿＿＿＿＿</td>';
+  }).join("")+'</tr></table>';
+}
+function expHeadTable(caseId,extra){
+  var c=DB.cases.find(function(x){return x.id===caseId;})||{};
+  var rows=[["工程名稱",c.name||caseName(caseId)],["主辦機關",c.client||"—"],
+    ["承攬廠商",c.contractor||"—"],["監造單位",c.supervisor||"—"]];
+  if(canFinance()) rows.push(["工程金額",caseAmount(c)?money(caseAmount(c)):"—"]);
+  (extra||[]).forEach(function(r){rows.push(r);});
+  return '<table>'+rows.map(function(r){
+    return '<tr><th style="width:140px;text-align:left">'+esc(r[0])+'</th><td>'+esc(r[1])+'</td></tr>';
+  }).join("")+'</table>';
+}
+function expFormHTML(title,caseId,extra,bodyHTML,source,signLabels){
+  return '<div class="export-page"><p style="text-align:center;letter-spacing:4px;color:#666;font-size:13px">公共工程施工品質管理</p>'+
+    '<h2 style="text-align:center;margin:4px 0 14px">'+esc(title)+'</h2>'+
+    expHeadTable(caseId,extra)+bodyHTML+
+    expSignatures(signLabels||["承攬廠商","監造單位","主辦機關"])+expFooter(source)+'</div>';
+}
+function expKvTable(rows){
+  return '<table style="margin-top:12px">'+rows.map(function(r){
+    return '<tr><th style="width:220px;text-align:left">'+esc(r[0])+'</th><td>'+esc(r[1]===""||r[1]==null?"—":r[1])+'</td></tr>';
+  }).join("")+'</table>';
+}
+var QCSTAFF_FIELDS=[["registerType","登錄類別"],["changeReason","異動／解職原因"],["caseName","工程標案名稱"],
+ ["caseCode","工程標案電腦編號"],["location","工程地點"],["startDate","開工日期"],["endDate","預計完工日期"],
+ ["agency","工程主辦機關"],["agencyContact","機關承辦人姓名／電話"],["supervisor","監造單位"],["contractor","廠商"],
+ ["personName","品管人員姓名"],["personPhone","品管人員電話"],["specialty","專長"],["certNo","結業證書字號／資格"],
+ ["fullTime","專職與否"],["contact","工地聯絡人及電話"],["trainingPeriod","受訓期別"],["retrain","回訓期別／回訓證明日期"],
+ ["joinDate","進駐日期"],["leaveDate","解職日期"],["note","備註（檢附文件）"]];
+function officialKinds(){
+  var manage=canManage(),worker=me()&&me().role==="worker";
+  var sup=function(key){
+    return DB.pw[SUP_MODULES[key].coll].filter(function(r){return canSeeCase(r.caseId);})
+      .slice().sort(function(a,b){return String(b.date||b.submitDate||b.auditDate||"")<String(a.date||a.submitDate||a.auditDate||"")?-1:1;});
+  };
+  var kinds=[
+   {key:"supervision",label:"監造報表",source:"公共工程施工品質管理作業要點第十一點（112.05.11）",ok:manage,
+    list:function(){return sup("daily");},
+    opt:function(r){return r.date+"・"+caseName(r.caseId)+"・"+(r.supervisorPerson||"")+"（"+(r.status||"草稿")+"）";},
+    html:function(r){return expFormHTML("監造報表",r.caseId,[["辦理狀態",r.status||"草稿"]],
+      expKvTable(supFieldRows("daily",r)),this.source);},
+    csv:function(r){return [["表單種類","監造報表"],["案件",caseName(r.caseId)],["辦理狀態",r.status||"草稿"]].concat(supFieldRows("daily",r));}},
+   {key:"inspection",label:"自主檢查表",source:"品質計畫製作綱要自主檢查表章節（109.04.27）",ok:manage||worker,
+    list:function(){return DB.checks.filter(function(c){return canSeeCase(c.caseId);})
+      .slice().sort(function(a,b){return a.date<b.date?1:-1;});},
+    opt:function(c){return c.date+"・"+caseName(c.caseId)+"・"+(c.discipline||"未分類")+" "+(c.templateName||c.type)+"（"+(c.status||"草稿")+"）";},
+    html:function(c){
+      var d=checkDerived(c);
+      var body='<table style="margin-top:12px"><tr><th>時機</th><th>檢查項目</th><th>檢查標準</th><th>設計值</th><th>實測值</th><th>結果</th><th>備註／缺失</th></tr>'+
+        (c.items||[]).map(function(x){
+          return '<tr><td>'+esc(x.timing)+'</td><td>'+esc(x.item)+
+            (x.hazard?'<br><small>危害：'+esc(x.hazard)+'；控制：'+esc(x.controlMeasure)+'</small>':"")+
+            (safeImg(x.photo)?'<br><img src="'+safeImg(x.photo)+'" style="max-width:200px" alt="">':"")+
+            '</td><td>'+esc(x.standard)+'</td><td>'+esc(x.design)+'</td><td>'+esc(x.measured)+'</td><td>'+esc(x.result)+'</td><td>'+esc(x.note)+
+            (x.defectNo?'<br>缺失 '+esc(x.defectNo)+'（'+esc(x.defectStatus||"")+'）':"")+'</td></tr>';
+        }).join("")+'</table>'+
+        (safeImg(c.signature)?'<p style="margin-top:12px">檢查人簽名：<br><img src="'+safeImg(c.signature)+'" style="max-width:300px" alt=""></p>':"");
+      return expFormHTML("自主檢查表（"+(c.discipline||"未分類")+"／"+(c.templateName||c.type)+"）",c.caseId,
+        [["檢查日期",c.date],["檢查位置",c.location||"—"],["施工單位",c.contractor||"—"],
+         ["檢查人",c.inspector||"—"],["整體結果／完成率",(c.status||"草稿")+"・"+d.state+"／"+d.pct+"%（"+d.filled+"/"+d.total+"）"]],
+        body,this.source,["檢查人（品管人員）","工地主任","監造單位（查證）"]);
+    },
+    csv:function(c){
+      var g={inspection:[c]}; return expCsvRows(g,"inspection");
+    }},
+   {key:"defects",label:"缺失改善追蹤表",source:"品質計畫製作綱要不合格品管制／矯正預防（109.04.27）",ok:manage||worker,
+    list:function(){return DB.defects.filter(function(d){return canSeeCase(d.caseId);}).slice().reverse();},
+    opt:function(d){return (d.no||"")+"・"+caseName(d.caseId)+"・"+d.title+"（"+d.status+"）";},
+    html:function(d){
+      return expFormHTML("缺失改善追蹤表",d.caseId,[["缺失編號",d.no||"—"],["辦理狀態",d.status]],
+        expKvTable([["分類／範本",(d.discipline||"未分類")+"・"+(d.templateName||"")],["缺失項目",d.title],
+          ["位置",d.location||""],["說明",d.desc||""],["檢查標準",d.standard||""],["實測值",d.measured||""],
+          ["嚴重程度",d.severity||""],["責任單位",d.responsible||d.owner||""],["發現日期",d.foundDate||""],
+          ["改善期限",d.due||""],["改善情形",d.improvement||""],["複驗結果",d.recheckResult||""],
+          ["複驗日期",d.recheckDate||""],["作廢原因",d.voidReason||""]])+
+        (safeImg(d.photo)?'<p style="margin-top:12px">缺失照片：<br><img src="'+safeImg(d.photo)+'" style="max-width:360px" alt=""></p>':""),
+        this.source,["承攬廠商（改善）","監造單位（複驗確認）","主辦機關"]);
+    },
+    csv:function(d){return [["案件",caseName(d.caseId)],["缺失編號",d.no||""],["分類／範本",(d.discipline||"未分類")+"・"+(d.templateName||"")],
+      ["缺失項目",d.title],["位置",d.location||""],["說明",d.desc||""],["責任單位",d.responsible||d.owner||""],
+      ["發現日期",d.foundDate||""],["改善期限",d.due||""],["狀態",d.status],["改善情形",d.improvement||""],
+      ["複驗結果",d.recheckResult||""],["複驗日期",d.recheckDate||""]];}},
+   {key:"qcstaff",label:"品管人員登錄表",source:"公共工程施工品質管理作業要點附表一（112.05.11）",ok:manage,
+    list:function(){return DB.pw.qcStaff.filter(function(r){return canSeeCase(r.caseId);}).slice().reverse();},
+    opt:function(r){return (r.joinDate||r.date||"")+"・"+caseName(r.caseId)+"・"+(r.personName||r.name||"未填姓名")+"（"+(r.status||"草稿")+"）";},
+    html:function(r){
+      var rows=QCSTAFF_FIELDS.map(function(f){
+        var v=r[f[0]]; if(f[0]==="personName")v=v||r.name; if(f[0]==="certNo")v=v||r.cert;
+        if(f[0]==="joinDate")v=v||r.date; if(f[0]==="note")v=v||r.notes;
+        return [f[1],v==null?"":v];
+      });
+      if(canFinance()&&r.qcFee) rows.splice(5,0,["品管費用（元）",r.qcFee]);
+      return expFormHTML("品管人員登錄表",r.caseId,[["辦理狀態",r.status||"草稿"]],
+        expKvTable(rows),this.source,["承攬廠商","監造單位（審查）","主辦機關（核定）"]);
+    },
+    csv:function(r){
+      return [["表單種類","品管人員登錄"],["案件",caseName(r.caseId)],["辦理狀態",r.status||"草稿"]]
+        .concat(QCSTAFF_FIELDS.filter(function(f){return canFinance()||f[0]!=="qcFee";})
+          .map(function(f){return [f[1],r[f[0]]==null?"":r[f[0]]];}));
+    }},
+   {key:"deduction",label:"查核扣點紀錄表",source:"查核品質缺失扣點紀錄表（114.10 版）",ok:manage,
+    list:function(){return DB.pw.deduction.filter(function(r){return canSeeCase(r.caseId);})
+      .slice().sort(function(a,b){return String(a.auditDate||a.date||"")<String(b.auditDate||b.date||"")?1:-1;});},
+    opt:function(r){return (r.auditDate||r.date||"")+"・"+caseName(r.caseId)+"・合計 "+(r.total||0)+" 點（"+(r.status||"查核紀錄")+"）";},
+    html:function(r){
+      var byAttr={};
+      (r.items||[]).forEach(function(i){byAttr[i.attr]=(byAttr[i.attr]||0)+(Number(i.points)||0);});
+      var body='<table style="margin-top:12px"><tr><th>編號</th><th>缺失項目</th><th>歸屬</th><th>扣點</th></tr>'+
+        (r.items||[]).map(function(i){return '<tr><td>'+esc(i.code)+'</td><td>'+esc(i.name)+'</td><td>'+esc(i.attr)+'</td><td>'+esc(i.points)+'</td></tr>';}).join("")+
+        '<tr><td colspan="3"><b>合計（分別扣點、無連坐）</b></td><td><b>'+esc(r.total||0)+'</b></td></tr></table>'+
+        '<p>各歸屬合計：'+esc(Object.keys(byAttr).map(function(k){return k+" "+byAttr[k]+" 點";}).join("、")||"—")+'</p>'+
+        (r.note?'<p>改善複驗結果／備註：'+esc(r.note)+'</p>':"");
+      return expFormHTML("查核品質缺失扣點紀錄表",r.caseId,
+        [["查核日期",r.auditDate||r.date||""],["查核委員／查核小組",r.auditor||r.inspector||"—"],
+         ["辦理狀態",r.status||"查核紀錄"],["小型工程",r.small?"是（標示「小」）":"否"]],
+        body,this.source,["查核小組","監造單位","承攬廠商"]);
+    },
+    csv:function(r){
+      var rows=[["表單種類","查核扣點"],["案件",caseName(r.caseId)],["查核日期",r.auditDate||r.date||""],
+        ["查核委員／查核小組",r.auditor||r.inspector||""],["辦理狀態",r.status||"查核紀錄"],[],
+        ["編號","缺失項目","歸屬","扣點"]];
+      (r.items||[]).forEach(function(i){rows.push([i.code,i.name,i.attr,i.points]);});
+      var byAttr={};
+      (r.items||[]).forEach(function(i){byAttr[i.attr]=(byAttr[i.attr]||0)+(Number(i.points)||0);});
+      Object.keys(byAttr).forEach(function(k){rows.push([k+"扣點合計",byAttr[k]]);});
+      rows.push(["合計",r.total||0]);
+      return rows;
+    }},
+   {key:"review",label:"送審審查紀錄表",source:"公共工程施工品質管理作業要點第十一點、監造計畫製作綱要（109.04.27）",ok:manage,
+    list:function(){return sup("review");},
+    opt:function(r){return (r.submitDate||"")+"・"+caseName(r.caseId)+"・"+(r.subject||r.reviewType||"")+"（"+(r.status||"草稿")+"）";},
+    html:function(r){return expFormHTML("送審審查紀錄表",r.caseId,[["辦理狀態",r.status||"草稿"]],
+      expKvTable(supFieldRows("review",r)),this.source,["提報單位（廠商）","監造單位（審查）","主辦機關（核定）"]);},
+    csv:function(r){return [["表單種類","送審審查紀錄"],["案件",caseName(r.caseId)],["辦理狀態",r.status||"草稿"]].concat(supFieldRows("review",r));}},
+   {key:"spotcheck",label:"監造抽查／停留點放行紀錄表",source:"公共工程施工品質管理作業要點第十一、十三點、監造計畫製作綱要（109.04.27）",ok:manage,
+    list:function(){return sup("spot");},
+    opt:function(r){return (r.date||"")+"・"+caseName(r.caseId)+"・"+(r.itemName||"")+"（"+(r.status||"草稿")+"）";},
+    html:function(r){return expFormHTML("監造抽查（驗）紀錄表",r.caseId,[["辦理狀態／判定",r.status||"草稿"]],
+      expKvTable(supFieldRows("spot",r)),this.source,["監造單位（抽查）","承攬廠商（陪同）","主辦機關"]);},
+    csv:function(r){return [["表單種類","監造抽查紀錄"],["案件",caseName(r.caseId)],["辦理狀態",r.status||"草稿"]].concat(supFieldRows("spot",r));}},
+   {key:"audit",label:"品質稽核紀錄表",source:"監造計畫製作綱要第八章品質稽核（109.04.27）",ok:manage,
+    list:function(){return sup("audit");},
+    opt:function(r){return (r.auditDate||"")+"・"+caseName(r.caseId)+"・"+(r.scope||r.auditType||"")+"（"+(r.status||"草稿")+"）";},
+    html:function(r){return expFormHTML("品質稽核紀錄表",r.caseId,[["辦理狀態",r.status||"草稿"]],
+      expKvTable(supFieldRows("audit",r)),this.source,["稽核人員（監造單位）","受稽核單位","主辦機關"]);},
+    csv:function(r){return [["表單種類","品質稽核紀錄"],["案件",caseName(r.caseId)],["辦理狀態",r.status||"草稿"]].concat(supFieldRows("audit",r));}}
+  ];
+  return kinds;
+}
+function expOfficialPrint(kindKey){
+  var kind=officialKinds().find(function(k){return k.key===kindKey;});
+  if(!kind||!kind.ok){ toast("此角色無權限匯出此表單"); return; }
+  var list=kind.list(),pick=expState().pick[kindKey];
+  var rec=list.find(function(r){return r.id===pick;})||list[0];
+  if(!rec){ toast("尚無此類紀錄可匯出"); return; }
+  printHTML(kind.label,kind.html(rec));
+}
+function expOfficialCsv(kindKey){
+  var kind=officialKinds().find(function(k){return k.key===kindKey;});
+  if(!kind||!kind.ok){ toast("此角色無權限匯出此表單"); return; }
+  var list=kind.list(),pick=expState().pick[kindKey];
+  var rec=list.find(function(r){return r.id===pick;})||list[0];
+  if(!rec){ toast("尚無此類紀錄可匯出"); return; }
+  expDownloadCsv(kind.label+"-"+today()+".csv",kind.csv(rec));
+  toast(kind.label+" CSV 已下載");
+}
+/* ---- 批次報表列印 ---- */
+function expBatchSectionHTML(g,type){
+  var s=expState();
+  var head='<div class="export-page"><p style="text-align:center;letter-spacing:4px;color:#666;font-size:13px">批次報表</p>'+
+    '<h2 style="text-align:center;margin:4px 0 6px">'+esc(EXP_LABEL[type])+'</h2>'+
+    '<p style="text-align:center;color:#555">共 '+expCount(g,type)+' 筆・'+
+    esc(s.caseId?caseName(s.caseId):"全部可見案件")+'・'+(s.from||"不限")+' ～ '+(s.to||"不限")+'</p>';
+  var body="";
+  if(type==="daily"){
+    body=g.daily.map(function(d){
+      return expFormHTML("施工日誌",d.caseId,[["紀錄日期",d.date],["天氣",d.weather]],
+        expKvTable([["出工人數",d.workers||""],["出工明細",d.manpower||""],["機具設備",d.machines||""],
+          ["今日施作",d.work||""],["進場材料",d.materials||""],["異常／待辦",d.issues||""],
+          ["現場負責人",d.supervisor||""]]),
+        "公共工程施工品質管理作業要點（112.05.11）施工日誌（附表四概念）",["工地主任","監造單位","主辦機關"]);
+    }).join("");
+  }else if(type==="inspection"||type==="defects"){
+    var kind=officialKinds().find(function(k){return k.key===type;});
+    body=g[type].map(function(r){return kind.html(r);}).join("");
+  }else if(type==="supervision"||type==="review"||type==="spotcheck"||type==="audit"){
+    var kind2=officialKinds().find(function(k){return k.key===type;});
+    body=g[type].map(function(r){return kind2.html(r);}).join("");
+  }else if(type==="photos"){
+    body='<div class="export-page"><h2 style="text-align:center">施工照片牆</h2>'+
+      '<p style="text-align:center;color:#555">共 '+g.photos.length+' 張</p>'+
+      g.photos.map(function(p){
+        return '<div style="page-break-inside:avoid;margin-bottom:16px">'+
+          (safeImg(p.img)?'<img src="'+safeImg(p.img)+'" style="max-width:520px" alt="">':"")+
+          '<p>'+esc(p.date)+'・'+esc(caseName(p.caseId))+'・'+esc(p.category)+(p.caption?"・"+esc(p.caption):"")+'</p></div>';
+      }).join("")+expSignatures(["承攬廠商","監造單位","主辦機關"])+
+      expFooter("施工照片紀錄（公共工程施工品質管理作業要點，112.05.11）")+'</div>';
+  }else if(type==="progress"){
+    var agg={};
+    g.progress.forEach(function(e){
+      var k=e.caseId+"|"+e.itemName+"|"+e.unit;
+      if(!agg[k]) agg[k]={caseId:e.caseId,itemName:e.itemName,unit:e.unit,planned:0,completed:0,last:e.date};
+      agg[k].planned=Math.max(agg[k].planned,Number(e.plannedQty)||0);
+      agg[k].completed+=Number(e.completedQty)||0;
+      if(e.date>agg[k].last) agg[k].last=e.date;
+    });
+    body='<div class="export-page"><h2 style="text-align:center">施工進度表</h2>'+
+      '<table style="margin-top:12px"><tr><th>案件</th><th>工程項目</th><th>單位</th><th>計畫數量</th><th>累計完成</th><th>剩餘</th><th>完成率</th><th>最近登錄</th></tr>'+
+      Object.keys(agg).map(function(k){var a=agg[k];
+        return '<tr><td>'+esc(caseName(a.caseId))+'</td><td>'+esc(a.itemName)+'</td><td>'+esc(a.unit)+'</td><td>'+num(a.planned)+
+          '</td><td>'+num(a.completed)+'</td><td>'+num(Math.max(0,a.planned-a.completed))+'</td><td>'+
+          (a.planned>0?Math.min(100,Math.round(a.completed/a.planned*100))+"%":"—")+'</td><td>'+esc(a.last)+'</td></tr>';
+      }).join("")+'</table><h3>期間每日完成數量</h3><ul>'+
+      g.progress.map(function(e){return '<li>'+esc(e.date)+'・'+esc(caseName(e.caseId))+'・'+esc(e.itemName)+
+        ' +'+num(e.completedQty)+esc(e.unit)+(e.note?"・"+esc(e.note):"")+'</li>';}).join("")+'</ul>'+
+      expSignatures(["承攬廠商","監造單位","主辦機關"])+expFooter("公共工程施工進度管理作業參考要項")+'</div>';
+  }else if(type==="finance"){
+    var inc=g.finance.filter(function(f){return f.type==="收入";}).reduce(function(x,f){return x+(Number(f.amount)||0);},0);
+    var exp2=g.finance.filter(function(f){return f.type==="支出";}).reduce(function(x,f){return x+(Number(f.amount)||0);},0);
+    body='<div class="export-page"><h2 style="text-align:center">報價收支表</h2>'+
+      '<h3>報價單（'+g.quotes.length+'）</h3><table><tr><th>日期</th><th>標題（案件・狀態）</th><th>總計</th></tr>'+
+      g.quotes.map(function(q){return '<tr><td>'+esc(q.date)+'</td><td>'+esc(q.title)+'（'+esc(caseName(q.caseId))+'・'+esc(q.status)+'）</td><td>'+money(quoteTotals(q).total)+'</td></tr>';}).join("")+
+      '</table><h3>收支（'+g.finance.length+'）</h3><table><tr><th>日期</th><th>類別・項目</th><th>案件</th><th>金額</th></tr>'+
+      g.finance.map(function(f){return '<tr><td>'+esc(f.date)+'</td><td>'+esc(f.type)+'・'+esc(f.category)+'・'+esc(f.title)+'</td><td>'+esc(caseName(f.caseId))+'</td><td>'+money(f.amount)+'</td></tr>';}).join("")+
+      '</table><p>收入合計 '+money(inc)+'・支出合計 '+money(exp2)+'・毛利 '+money(inc-exp2)+'</p>'+
+      expSignatures(["承辦","工地主任／主管","負責人"])+expFooter("系統報價與收支紀錄彙整")+'</div>';
+  }
+  return head+'</div>'+body;
+}
+function expGuard(){
+  var s=expState();
+  if(s.from&&s.to&&s.to<s.from){ toast("結束日期不可早於起始日期"); return null; }
+  var types=expSelected();
+  if(!types.length){ toast("請至少勾選一種報表"); return null; }
+  var g=expGroups();
+  var total=types.reduce(function(x,t){return x+expCount(g,t);},0);
+  if(!total){ toast("目前篩選下沒有可匯出的紀錄，請調整案件或日期"); return null; }
+  return {g:g,types:types,total:total};
+}
+function expBatchPrint(){
+  var r=expGuard(); if(!r) return;
+  var s=expState();
+  var cover='<div class="export-page"><p style="text-align:center;letter-spacing:4px;color:#666;font-size:13px">公共工程施工品質管理</p>'+
+    '<h2 style="text-align:center;margin:4px 0 14px">批次報表</h2>'+
+    expKvTable([["工程名稱",s.caseId?caseName(s.caseId):"全部可見案件"],
+      ["報表期間",(s.from||"不限")+" ～ "+(s.to||"不限")],["產出日期",today()],
+      ["匯出身分",me().name+"（"+ROLES[me().role]+"）"]])+
+    '<h3>內容清單</h3><table>'+r.types.map(function(t){
+      return '<tr><td>'+esc(EXP_LABEL[t])+'</td><td style="width:110px;text-align:right">'+expCount(r.g,t)+' 筆</td></tr>';
+    }).join("")+'</table>'+
+    expFooter("工程會監造計畫暨品質計畫製作綱要（109.04.27）、公共工程施工品質管理作業要點（112.05.11）")+'</div>';
+  printHTML("批次報表",cover+r.types.filter(function(t){return expCount(r.g,t)>0;})
+    .map(function(t){return expBatchSectionHTML(r.g,t);}).join(""));
+}
+function expBatchCsv(){
+  var r=expGuard(); if(!r) return;
+  var s=expState();
+  r.types.forEach(function(t,i){
+    setTimeout(function(){
+      expDownloadCsv(EXP_LABEL[t]+"-"+(s.from||"不限")+"-"+(s.to||"不限")+".csv",expCsvRows(r.g,t));
+    },i*350);
+  });
+  toast("已下載 "+r.types.length+" 個 CSV（Excel 可直接開啟）");
+}
+/* ---- ZIP（store 方式打包，不需額外套件） ---- */
+var CRC_TABLE=(function(){
+  var table=new Uint32Array(256);
+  for(var n=0;n<256;n++){ var c=n;
+    for(var k=0;k<8;k++) c=c&1?0xedb88320^(c>>>1):c>>>1;
+    table[n]=c>>>0;
+  }
+  return table;
+})();
+function crc32(bytes){
+  var crc=0xffffffff;
+  for(var i=0;i<bytes.length;i++) crc=CRC_TABLE[(crc^bytes[i])&0xff]^(crc>>>8);
+  return (crc^0xffffffff)>>>0;
+}
+function makeZip(files){
+  var enc=new TextEncoder(),now=new Date();
+  var dosTime=((now.getHours()<<11)|(now.getMinutes()<<5)|Math.floor(now.getSeconds()/2))&0xffff;
+  var dosDate=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())&0xffff;
+  var chunks=[],central=[],offset=0;
+  files.forEach(function(file){
+    var nameBytes=enc.encode(file.name),crc=crc32(file.data);
+    var local=new DataView(new ArrayBuffer(30));
+    local.setUint32(0,0x04034b50,true); local.setUint16(4,20,true);
+    local.setUint16(6,0x0800,true); local.setUint16(8,0,true);
+    local.setUint16(10,dosTime,true); local.setUint16(12,dosDate,true);
+    local.setUint32(14,crc,true); local.setUint32(18,file.data.length,true);
+    local.setUint32(22,file.data.length,true); local.setUint16(26,nameBytes.length,true);
+    chunks.push(new Uint8Array(local.buffer),nameBytes,file.data);
+    var cen=new DataView(new ArrayBuffer(46));
+    cen.setUint32(0,0x02014b50,true); cen.setUint16(4,20,true); cen.setUint16(6,20,true);
+    cen.setUint16(8,0x0800,true); cen.setUint16(10,0,true);
+    cen.setUint16(12,dosTime,true); cen.setUint16(14,dosDate,true);
+    cen.setUint32(16,crc,true); cen.setUint32(20,file.data.length,true);
+    cen.setUint32(24,file.data.length,true); cen.setUint16(28,nameBytes.length,true);
+    cen.setUint32(42,offset,true);
+    central.push(new Uint8Array(cen.buffer),nameBytes);
+    offset+=30+nameBytes.length+file.data.length;
+  });
+  var centralSize=central.reduce(function(x,c){return x+c.length;},0);
+  var end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true);
+  end.setUint16(10,files.length,true); end.setUint32(12,centralSize,true);
+  end.setUint32(16,offset,true);
+  return new Blob(chunks.concat(central,[new Uint8Array(end.buffer)]),{type:"application/zip"});
+}
+function expBatchHtmlFile(g,types){
+  var s=expState();
+  var sections=types.map(function(t){
+    var rows=expCsvRows(g,t);
+    return '<section><h2>'+esc(EXP_LABEL[t])+'（'+expCount(g,t)+' 筆）</h2><table>'+
+      rows.map(function(r,idx){
+        return '<tr>'+r.map(function(c){
+          return idx===0?'<th>'+esc(c)+'</th>':'<td>'+esc(c)+'</td>';
+        }).join("")+'</tr>';
+      }).join("")+'</table></section>';
+  }).join("");
+  return '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>批次報表</title>'+
+    '<style>body{font-family:"Noto Sans TC",sans-serif;color:#000}table{border-collapse:collapse;width:100%;font-size:12px;margin-bottom:24px}'+
+    'th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}'+
+    '@page{size:A4 portrait;margin:12mm}section{break-after:page}</style></head><body>'+
+    '<h1>批次報表</h1><p>案件：'+esc(s.caseId?caseName(s.caseId):"全部可見案件")+
+    '・期間：'+(s.from||"不限")+' ～ '+(s.to||"不限")+'・產出日期：'+today()+'</p>'+
+    '<p>欄位依工程會監造計畫暨品質計畫製作綱要（109.04.27）與公共工程施工品質管理作業要點（112.05.11）整理；機關或契約範本優先。</p>'+
+    sections+'<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script></body></html>';
+}
+function dataUrlBytes(v){
+  var m=/^data:image\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(v||"").trim());
+  if(!m) return null;
+  var bin=atob(m[2]),bytes=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+  return {ext:m[1]==="jpeg"?"jpg":m[1],data:bytes};
+}
+function expBatchZip(){
+  var r=expGuard(); if(!r) return;
+  var s=expState(),enc=new TextEncoder();
+  var files=r.types.map(function(t){
+    return {name:EXP_LABEL[t]+".csv",data:enc.encode(csvText(expCsvRows(r.g,t)))};
+  });
+  files.push({name:"批次報表.html",data:enc.encode(expBatchHtmlFile(r.g,r.types))});
+  var notes=["案件："+(s.caseId?caseName(s.caseId):"全部可見案件"),
+    "期間："+(s.from||"不限")+" ～ "+(s.to||"不限"),
+    "產出日期："+today()+"・匯出身分："+me().name+"（"+ROLES[me().role]+"）",
+    "欄位依工程會監造計畫暨品質計畫製作綱要（109.04.27）與公共工程施工品質管理作業要點（112.05.11）整理；機關或契約範本優先。",
+    "批次報表.html 可用瀏覽器開啟後列印／存 PDF；各 CSV 可用 Excel 開啟。"];
+  if(r.types.indexOf("photos")>=0&&r.g.photos.length){
+    var included=0,failed=0;
+    r.g.photos.slice(0,100).forEach(function(p,idx){
+      var got=dataUrlBytes(p.img);
+      if(!got){ failed++; return; }
+      files.push({name:"照片/"+(p.date||today())+"-"+(idx+1)+"-"+expSafeName(p.caption||p.category)+"."+got.ext,data:got.data});
+      included++;
+    });
+    notes.push("照片本體：已打包 "+included+" 張"+(failed?"，"+failed+" 張格式不符未打包（請改用合併列印照片牆）":"")+
+      (r.g.photos.length>100?"；超過 100 張僅打包前 100 張":"")+"。");
+  }
+  files.push({name:"說明.txt",data:enc.encode(notes.join("\n"))});
+  expDownloadBlob("批次報表-"+today()+".zip",makeZip(files));
+  toast("ZIP 已下載（CSV＋合併報表 HTML＋說明"+(r.types.indexOf("photos")>=0?"＋照片":"")+"）");
+}
+function expQuickRange(kind){
+  var s=expState();
+  if(kind==="all"){ s.from=""; s.to=""; }
+  else if(kind==="30d"){ s.from=addDays(today(),-29); s.to=today(); }
+  else { s.from=today().slice(0,8)+"01"; s.to=today(); }
+  render();
+}
+/* ---- 匯出中心畫面 ---- */
+function vExports(){
+  var s=expState(),allowed=expAllowed(),g=expGroups(),types=expSelected();
+  var total=types.reduce(function(x,t){return x+expCount(g,t);},0);
+  var dateErr=s.from&&s.to&&s.to<s.from;
+  var h=pageHead("匯出中心","官方格式表單・批次報表（列印／PDF・CSV・ZIP）");
+  h+='<div class="card"><h2>批次報表</h2>'+
+    '<p class="small muted">依案件與日期篩選，勾選報表種類後先預覽筆數，再合併列印／存 PDF，或下載 CSV（Excel 可開啟）與 ZIP 打包。'+
+    '欄位依工程會監造計畫暨品質計畫製作綱要（109.04.27）與公共工程施工品質管理作業要點（112.05.11）整理；機關或契約另有範本時，以機關／契約範本為準。'+
+    '目前身分：'+esc(me().name)+'（'+ROLES[me().role]+'），僅能匯出權限範圍內的案件與報表'+
+    (me().role==="worker"?"（師傅不含金額與監造表單）":me().role==="viewer"?"（業主僅指定案件的照片與進度）":"")+'。</p>'+
+    '<div class="grid g3">'+
+    fld("案件",'<select aria-label="匯出案件" onchange="expState().caseId=this.value;render()">'+
+      '<option value="">'+(canManage()?"全部案件":"全部可見案件")+'</option>'+
+      visibleCases().map(function(c){
+        return '<option value="'+esc(c.id)+'"'+(s.caseId===c.id?" selected":"")+'>'+esc(c.name)+'</option>';
+      }).join("")+'</select>')+
+    fld("起始日期",'<input type="date" aria-label="匯出起始日期" value="'+esc(s.from)+'" onchange="expState().from=this.value;render()">')+
+    fld("結束日期",'<input type="date" aria-label="匯出結束日期" value="'+esc(s.to)+'" onchange="expState().to=this.value;render()">')+
+    '</div><div class="row" role="group" aria-label="快速日期範圍">'+
+    '<button class="btn ghost sm" onclick="expQuickRange(\'all\')">全部期間</button>'+
+    '<button class="btn ghost sm" onclick="expQuickRange(\'month\')">本月</button>'+
+    '<button class="btn ghost sm" onclick="expQuickRange(\'30d\')">近 30 天</button></div>'+
+    (dateErr?'<div class="notice" style="margin-top:10px">結束日期不可早於起始日期</div>':"")+
+    '<h3>報表種類（勾選後預覽筆數）</h3><div class="grid g2">'+
+    EXP_META.map(function(m){
+      var ok=allowed.indexOf(m[0])>=0;
+      return '<label class="checkline" style="margin:0'+(ok?"":";opacity:.55")+'">'+
+        '<input type="checkbox" aria-label="匯出'+esc(m[1])+'" '+(ok&&s.types[m[0]]?"checked":"")+(ok?"":" disabled")+
+        ' onchange="expState().types[\''+m[0]+'\']=this.checked;render()">'+
+        '<span style="flex:1;min-width:0"><span class="row between"><b>'+esc(m[1])+'</b>'+
+        '<span class="small"><b>'+(ok?expCount(g,m[0])+" 筆":"無權限")+'</b></span></span>'+
+        '<span class="small muted">'+esc(ok?m[2]:(m[0]==="finance"?"金額資料僅管理員與工地主任可匯出":"此角色不可查看監造／法規表單"))+'</span></span></label>';
+    }).join("")+'</div>'+
+    '<div class="notice blue" style="margin-top:12px" role="status">預覽：'+
+    esc(s.caseId?caseName(s.caseId):(canManage()?"全部案件":"全部可見案件"))+'・'+(s.from||"不限")+' ～ '+(s.to||"不限")+
+    '・已勾選 '+types.length+' 類、共 <b>'+total+'</b> 筆'+(total===0?"（目前篩選下無紀錄）":"")+'</div>'+
+    '<div class="row"><button class="btn" onclick="expBatchPrint()">合併列印／存 PDF</button>'+
+    '<button class="btn ghost" onclick="expBatchCsv()">下載 CSV（Excel）</button>'+
+    '<button class="btn ghost" onclick="expBatchZip()">下載 ZIP 打包</button></div>'+
+    '<p class="small muted">合併列印會依 A4 逐表分頁，列印預覽中用瀏覽器列印另存 PDF；ZIP 含各類 CSV、合併報表 HTML 與說明，勾選照片牆時一併打包照片本體（最多 100 張）。</p></div>';
+  h+='<div class="card"><h2>官方格式表單（單筆匯出）</h2>'+
+    '<p class="small muted">從既有紀錄產生 A4 官方格式表單，自動帶入工程、主辦機關、承攬廠商、監造單位、日期與人員，'+
+    '並附簽名欄、表單版本與來源註記。可列印／存 PDF，也可下載 CSV。</p>'+
+    officialKinds().map(function(kind){
+      if(!kind.ok) return '<div class="item" style="opacity:.6"><div class="row between"><b>'+esc(kind.label)+'</b>'+
+        '<span class="small muted">無權限・'+esc(kind.source)+'</span></div>'+
+        '<div class="small muted">此角色不可查看監造／法規表單。</div></div>';
+      var list=kind.list();
+      var pick=s.pick[kind.key];
+      var rec=list.find(function(r){return r.id===pick;})||list[0];
+      return '<div class="item"><div class="row between"><b>'+esc(kind.label)+'</b>'+
+        '<span class="small muted">'+list.length+' 筆・'+esc(kind.source)+'</span></div>'+
+        (list.length?
+          '<div class="row" style="margin-top:8px"><select aria-label="選擇'+esc(kind.label)+'紀錄" style="flex:1;min-width:200px" '+
+          'onchange="expState().pick[\''+kind.key+'\']=this.value">'+
+          list.map(function(r){
+            return '<option value="'+esc(r.id)+'"'+(rec&&r.id===rec.id?" selected":"")+'>'+esc(kind.opt(r))+'</option>';
+          }).join("")+'</select>'+
+          '<button class="btn ghost sm" onclick="expOfficialPrint(\''+kind.key+'\')">列印／PDF</button>'+
+          '<button class="btn ghost sm" onclick="expOfficialCsv(\''+kind.key+'\')">CSV</button></div>'
+          :'<div class="small muted" style="margin-top:6px">尚無此類紀錄，先在品管監造中心建立後即可匯出。</div>')+
+        '</div>';
+    }).join("")+'</div>';
+  return h;
+}
+
 /* ================= 設定與帳號 ================= */
 function vSettings(){
   var mb=(storageBytes()/1048576).toFixed(2);
@@ -3578,7 +4173,7 @@ function downloadManifest(){
 }
 function downloadSW(){
   download("sw.js",
-    "const CACHE='gongdi-v3-20261221';\n"+
+    "const CACHE='gongdi-v4-20261221';\n"+
     "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json'])).then(()=>self.skipWaiting()));});\n"+
     "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()));});\n"+
     "self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r;}).catch(()=>caches.match(e.request)));});\n",
