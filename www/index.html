@@ -190,7 +190,7 @@ var SEED_SERVICES = [
  ["衛浴設備","套",38000],["廚具安裝","式",95000],["清潔細清","坪",600]
 ].map(function(s){ return {id:uid()+Math.random(),name:s[0],unit:s[1],price:s[2]}; });
 
-var APP_VERSION = "v1.3（匯出中心）";
+var APP_VERSION = "v1.3.1（匯出中心）";
 var DISCIPLINES = ["土建","消防","機電","職安衛"];
 var DISC_FILTERS = ["全部","土建","消防","機電","職安衛","未分類"];
 /* 預載自檢範本：土建10／消防9／機電10／職安衛13，與主空間一致。
@@ -3854,11 +3854,11 @@ function expBatchHtmlFile(g,types){
   return '<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><title>批次報表</title>'+
     '<style>body{font-family:"Noto Sans TC",sans-serif;color:#000}table{border-collapse:collapse;width:100%;font-size:12px;margin-bottom:24px}'+
     'th,td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}'+
-    '@page{size:A4 portrait;margin:12mm}section{break-after:page}</style></head><body>'+
+    '@page{size:A4 portrait;margin:12mm}section{break-after:page}</sty'+'le></he'+'ad><bo'+'dy>'+
     '<h1>批次報表</h1><p>案件：'+esc(s.caseId?caseName(s.caseId):"全部可見案件")+
     '・期間：'+(s.from||"不限")+' ～ '+(s.to||"不限")+'・產出日期：'+today()+'</p>'+
     '<p>欄位依工程會監造計畫暨品質計畫製作綱要（109.04.27）與公共工程施工品質管理作業要點（112.05.11）整理；機關或契約範本優先。</p>'+
-    sections+'<script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script></body></html>';
+    sections+'</bo'+'dy></ht'+'ml>';
 }
 function dataUrlBytes(v){
   var m=/^data:image\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(v||"").trim());
@@ -4143,21 +4143,37 @@ function exportHTML(withData){
     if(el.textContent.indexOf("gongdi_public_v1")<0) el.remove();
   });
   var html="<!doctype html>\n"+root.outerHTML;
+  /* 標籤名稱在執行期由 DOM 取得再組裝，原始碼與任何打包／壓縮
+     轉換都不會出現完整的 script 結束標籤字串。 */
+  var tagName=(document.querySelector("script")||{tagName:"SCR"+"IPT"}).tagName.toLowerCase();
+  var openTag="<"+tagName+">", closeTag="<"+"/"+tagName+">";
+  /* 防呆：若執行環境的轉換曾把字串拼接摺疊成完整的結束標籤，
+     outerHTML 序列化會原樣寫出、讓匯出檔的主程式被提前截斷、
+     後段程式碼變成頁面文字。匯出前把主程式區間內（第一個開頭
+     標籤到最後一個結束標籤之間）所有結束標籤跳脫為 <\/… 形式：
+     在 JS 字串／正規表示式／註解中語意不變，但不會關閉 script。 */
+  var firstOpen=html.indexOf(openTag), lastClose=html.lastIndexOf(closeTag);
+  if(firstOpen>=0&&lastClose>firstOpen){
+    var head=html.slice(0,firstOpen+openTag.length);
+    var mid=html.slice(firstOpen+openTag.length,lastClose)
+      .replace(new RegExp("<"+"/"+tagName,"gi"),"<\\/"+tagName);
+    html=head+mid+html.slice(lastClose);
+  }
   if(withData){
     var copy=JSON.parse(JSON.stringify(DB));
     copy.settings.apiKey=""; copy.session=null;
-    var openTag="<scr"+"ipt>", closeTag="</scr"+"ipt>";
     var embed=openTag+"window.__EMBEDDED_DB__="+
       JSON.stringify(copy).replace(/</g,"\\u003c").replace(/\u2028/g,"\\u2028").replace(/\u2029/g,"\\u2029")+
       ";"+closeTag+"\n";
     /* 嵌入資料必須插在主 script 之前，loadDB() 執行時才讀得到。
-       此時 html 裡唯一的 script 開頭標籤就是主程式本身
-       （字串內的標籤都已拆開，不會誤中程式碼裡的字串）。 */
-    var idx=html.indexOf(openTag);
+       主程式開頭標籤後緊接換行，藉此避開程式碼字串內的同名片段。 */
+    var idx=html.indexOf(openTag+"\n");
+    if(idx<0) idx=html.indexOf(openTag);
     if(idx>=0){
       html=html.slice(0,idx)+embed+html.slice(idx);
     }else{
-      var bodyClose="</bo"+"dy>", bi=html.lastIndexOf(bodyClose);
+      var bodyTag=document.body.tagName.toLowerCase();
+      var bodyClose="<"+"/"+bodyTag+">", bi=html.lastIndexOf(bodyClose);
       html=bi>=0?html.slice(0,bi)+embed+html.slice(bi):html+embed;
     }
   }
@@ -4173,7 +4189,7 @@ function downloadManifest(){
 }
 function downloadSW(){
   download("sw.js",
-    "const CACHE='gongdi-v4-20261221';\n"+
+    "const CACHE='gongdi-v5-20261221';\n"+
     "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json'])).then(()=>self.skipWaiting()));});\n"+
     "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()));});\n"+
     "self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r;}).catch(()=>caches.match(e.request)));});\n",
