@@ -12,14 +12,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f4f1ea; --panel:#fffdf8; --panel2:#efe9dd; --ink:#23201a; --muted:#6f6a5e;
+  --bg:#f4f1ea; --panel:#fffdf8; --panel2:#efe9dd; --ink:#23201a; --muted:#59544a;
   --line:#ddd5c4; --accent:#b45309; --accent-ink:#fff7ed; --accent2:#0f766e;
   --danger:#b91c1c; --warn:#b45309; --ok:#15803d; --info:#1d4ed8;
   --chip:#f3ead9; --shadow:0 1px 2px rgba(60,45,10,.08),0 8px 24px -18px rgba(60,45,10,.35);
   --radius:14px;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#171512;--panel:#211e19;--panel2:#2a2620;--ink:#f0eadd;--muted:#a89f8d;--line:#3a352c;--accent:#f59e0b;--accent-ink:#231a05;--accent2:#2dd4bf;--danger:#f87171;--warn:#fbbf24;--ok:#4ade80;--info:#93c5fd;--chip:#33291a;--shadow:0 1px 2px rgba(0,0,0,.4)}
+  :root{--bg:#171512;--panel:#211e19;--panel2:#2a2620;--ink:#f0eadd;--muted:#c2b8a4;--line:#3a352c;--accent:#f59e0b;--accent-ink:#231a05;--accent2:#2dd4bf;--danger:#f87171;--warn:#fbbf24;--ok:#4ade80;--info:#93c5fd;--chip:#33291a;--shadow:0 1px 2px rgba(0,0,0,.4)}
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -35,7 +35,7 @@ a{color:var(--accent)}
 .brand .mark{width:38px;height:38px;border-radius:10px;background:var(--accent);display:grid;place-items:center;color:var(--accent-ink);font-weight:900;font-size:19px;flex:0 0 38px}
 .brand b{font-size:16px;display:block;line-height:1.25}
 .brand span{font-size:12px;color:var(--muted)}
-.navbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px 12px;min-height:42px;color:var(--ink);font-weight:500}
+.navbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px 12px;min-height:48px;color:var(--ink);font-weight:500}
 .navbtn:hover{background:var(--panel2)}
 .navbtn.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
 .navbtn .ic{width:20px;text-align:center;flex:0 0 20px}
@@ -55,11 +55,11 @@ a{color:var(--accent)}
   .bottomnav button.on{color:var(--accent);font-weight:800;background:var(--chip)}
 }
 /* components */
-.btn{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);border-radius:10px;padding:8px 14px;min-height:38px;font-weight:700;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);border-radius:10px;padding:9px 14px;min-height:44px;font-weight:700;text-decoration:none}
 .btn.ghost{background:var(--panel);color:var(--ink);border-color:var(--line)}
 .btn.teal{background:var(--accent2);border-color:var(--accent2);color:#fff}
 .btn.danger{background:none;color:var(--danger);border-color:var(--danger)}
-.btn.sm{min-height:34px;padding:4px 10px;font-size:13px;border-radius:8px}
+.btn.sm{min-height:44px;padding:6px 12px;font-size:13.5px;border-radius:9px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
 .card h2{margin:0 0 10px;font-size:16.5px;font-weight:800}
@@ -90,11 +90,11 @@ th{color:var(--muted);font-size:12.5px;letter-spacing:.04em}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:640px){table.resp thead{display:none}table.resp tr{display:block;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:6px 4px}table.resp td{display:flex;justify-content:space-between;gap:14px;border:0;padding:5px 10px}table.resp td::before{content:attr(data-l);color:var(--muted);font-size:12.5px;flex:0 0 auto}}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.tabs button{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:7px 14px;min-height:38px;font-weight:600}
+.tabs button{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600}
 .tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 label.f{display:block;margin-bottom:12px;font-weight:600;font-size:13.5px}
 label.f>span{display:block;margin-bottom:4px;color:var(--muted);font-weight:600}
-input[type=text],input[type=password],input[type=number],input[type=date],input[type=time],input[type=tel],input[type=email],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:40px}
+input[type=text],input[type=password],input[type=number],input[type=date],input[type=time],input[type=tel],input[type=email],select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 11px;min-height:44px}
 textarea{min-height:76px;resize:vertical}
 .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media(max-width:560px){.frow{grid-template-columns:1fr}}
@@ -149,9 +149,9 @@ textarea{min-height:76px;resize:vertical}
 .ckitem.fail{border-color:var(--danger)}
 .sigpad{width:100%;height:140px;border:1.5px dashed var(--line);border-radius:12px;background:#fff;touch-action:none}
 .thumb{width:96px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
-input[type=month]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-height:40px}
+input[type=month]{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 11px;min-height:44px}
 .dailysteps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
-.dailysteps button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 6px;min-height:42px;font-weight:700}
+.dailysteps button{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 6px;min-height:48px;font-weight:700}
 .dailysteps button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 @media(max-width:560px){.dailysteps{grid-template-columns:1fr 1fr}}
 .rowcard{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--panel)}
@@ -166,6 +166,48 @@ input[type=month]{width:100%;background:var(--bg);border:1px solid var(--line);b
 .dailyphotos img{width:92px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .sigpreview{max-width:320px;max-height:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px}
 .export-page th{width:34%!important}
+
+/* v1.5 人性化 UI：5 入口導覽、現場置中、大按鈕、今日待辦、案件卡片抽屜 */
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+.navsec{margin-top:14px}
+.navsec>.navbtn{font-weight:800;font-size:15.5px}
+.navsub{display:flex;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:9px;padding:8px 12px 8px 42px;min-height:44px;color:var(--muted);font-size:14px}
+.navsub:hover{background:var(--panel2);color:var(--ink)}
+.navsub.on{background:var(--chip);color:var(--ink);font-weight:800}
+.subnav{display:none}
+@media(max-width:820px){
+  .subnav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .subnav button{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 15px;min-height:44px;font-weight:700}
+  .subnav button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .bottomnav{padding-top:10px}
+  .bottomnav button{position:relative;min-height:56px;font-size:12.5px}
+  .bottomnav button.center{color:var(--accent);font-weight:900;padding-top:22px}
+  .bottomnav button.center .ic{position:absolute;top:-22px;left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:24px;background:var(--panel);border:2px solid var(--accent);color:var(--accent);box-shadow:var(--shadow)}
+  .bottomnav button.center.on .ic{background:var(--accent);color:var(--accent-ink)}
+  .main{padding-bottom:126px}
+}
+.biggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:640px){.biggrid{grid-template-columns:1fr 1fr}}
+.bigbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:72px;border:0;border-radius:16px;background:var(--accent);color:var(--accent-ink);font-weight:900;font-size:15.5px;padding:12px 8px;box-shadow:var(--shadow);text-align:center}
+.bigbtn .ic{font-size:22px;line-height:1}
+.bigbtn.alt{background:var(--panel);color:var(--ink);border:1.5px solid var(--line)}
+.alertcard{border:2px solid var(--danger);background:var(--panel);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.alertcard h2{margin:0 0 8px;color:var(--danger);font-size:18px}
+.alertcard button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 4px;min-height:44px;font-weight:600;color:var(--ink)}
+.todogrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+@media(max-width:560px){.todogrid{grid-template-columns:1fr}}
+.todocard{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:12px 16px;min-height:64px;text-align:left;box-shadow:var(--shadow);font-weight:600}
+.todocard .n{font-size:28px;font-weight:900;color:var(--muted)}
+.todocard.hot{border-color:var(--danger)} .todocard.hot .n{color:var(--danger)}
+.todocard.warm .n{color:var(--warn)}
+.casegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){.casegrid{grid-template-columns:1fr}}
+.casegrid .item{margin-bottom:0}
+.drawerback{position:fixed;inset:0;background:rgba(20,15,5,.55);z-index:60;display:flex;justify-content:flex-end}
+.drawer{background:var(--panel);width:min(520px,100%);height:100%;overflow:auto;padding:20px calc(20px + env(safe-area-inset-right,0px)) calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) 20px;box-shadow:var(--shadow)}
+.drawer h2{margin:0;font-size:19px}
+.zoombar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.zoombar button{min-height:44px}
 #printArea{display:none}
 @media print{
   body>*{display:none!important}
@@ -207,7 +249,7 @@ var SEED_SERVICES = [
  ["衛浴設備","套",38000],["廚具安裝","式",95000],["清潔細清","坪",600]
 ].map(function(s){ return {id:uid()+Math.random(),name:s[0],unit:s[1],price:s[2]}; });
 
-var APP_VERSION = "v1.4.0（施工日誌優化）";
+var APP_VERSION = "v1.5.0（人性化 UI）";
 var DISCIPLINES = ["土建","消防","機電","職安衛"];
 var DISC_FILTERS = ["全部","土建","消防","機電","職安衛","未分類"];
 /* 預載自檢範本：土建10／消防9／機電10／職安衛13，與主空間一致。
@@ -934,7 +976,7 @@ async function hashPw(pw){
 /* ---- UI 狀態 ---- */
 var UI = {view:"overview",qcTop:"overview",qcTab:"daily",supTab:"plan",pwTab:"flow",pwCase:"",caseQ:"",schedFilter:"all",photoCat:"all",checkDisc:"全部",checkCase:"",tierAmount:"",flowOverride:"",
   calc:{},quoteDraft:null,deductDraft:null,signDraft:null,aiOut:"",aiTpl:"progress",planOpen:"",
-  dailyCase:"",dailyMonth:today().slice(0,7),dailyCheckOpen:""};
+  dailyCase:"",dailyMonth:today().slice(0,7),dailyCheckOpen:"",caseStatus:"全部",caseSort:"endDate",printZoom:100};
 var formHandler = null, sureHandler = null;
 function toast(msg){
   var t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t);
@@ -992,9 +1034,19 @@ function printHTML(title, body){
   var full = "<h2>"+esc(title)+"</h2>"+body+
     '<p style="color:#666;font-size:12px">列印日期：'+today()+(DB.settings.company?"｜"+esc(DB.settings.company):"")+"</p>";
   document.getElementById("printArea").innerHTML = full;
-  openModal(title, '<div style="background:#fff;color:#111;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto">'+full+'</div>'+
+  UI.printZoom=100;
+  openModal(title, '<div class="zoombar" role="group" aria-label="A4 預覽縮放"><b>A4 預覽</b>'+
+    [70,85,100,120].map(function(z){return '<button type="button" class="btn ghost sm" onclick="setPrintZoom('+z+')">'+z+'%</button>';}).join("")+
+    '<span class="small muted" id="printZoomLabel">100%</span></div>'+
+    '<div id="printPreview" style="background:#fff;color:#111;border:1px solid var(--line);border-radius:12px;padding:16px;overflow:auto">'+full+'</div>'+
     '<p class="small muted" style="margin-top:10px">列印方式：用瀏覽器選單「列印」（電腦 Ctrl+P／手機分享選單的列印），版面已設定只輸出這份報告。</p>'+
     '<button class="btn ghost" onclick="closeModal()">關閉預覽</button>');
+}
+function setPrintZoom(z){
+  UI.printZoom=z;
+  var el=document.getElementById("printPreview");
+  if(el){ el.style.zoom=z+"%"; el.style.fontSize=(14*z/100)+"px"; }
+  var lb=document.getElementById("printZoomLabel"); if(lb) lb.textContent=z+"%";
 }
 function download(name, content, type){
   var blob = new Blob([content],{type:type||"application/octet-stream"});
@@ -1005,11 +1057,11 @@ function download(name, content, type){
 /* ================= 登入 / 建立管理員 ================= */
 function renderAuth(){
   var app = document.getElementById("app");
-  var localNote = '<div class="notice blue" style="margin-top:16px"><b>本機模式說明</b><br>帳號與所有資料只存在這台裝置的瀏覽器（localStorage），不同裝置不互通，也不是雲端帳號。換裝置或清除瀏覽器資料前，請先在「設定」匯出 JSON 備份。</div>';
+  var localNote = '<div class="notice blue" style="margin-top:16px"><b>本機模式說明</b><br>帳號與所有資料只存在這台裝置的瀏覽器（localStorage），不同裝置不互通，也不是雲端帳號。換裝置或清除瀏覽器資料前，請先在「匯出管理 › 設定與帳號」匯出 JSON 備份。</div>';
   if(DB.accounts.length===0){
     app.innerHTML = '<div class="authwrap"><div class="authcard">'+
       '<div class="brand" style="border:0;margin:0;padding:0"><div class="mark">工</div><div><b>工程工地管理（公版）</b><span>靜態公版・資料存自己的瀏覽器</span></div></div>'+
-      '<h1>首次使用：建立管理員帳號</h1><p class="muted small">建立後即可新增案件、排程、師傅與品管監造表單；之後可在「設定」新增主任、師傅、業主等本機帳號分權限使用。</p>'+
+      '<h1>首次使用：建立管理員帳號</h1><p class="muted small">建立後即可新增案件、排程、師傅與品管監造表單；之後可在「匯出管理 › 設定與帳號」新增主任、師傅、業主等本機帳號分權限使用。</p>'+
       '<form id="setupForm">'+
       fld("管理員姓名", inp("name","","text",'required placeholder="例如：王主任"'))+
       fld("帳號", inp("username","","text",'required autocomplete="username" placeholder="例如：admin"'))+
@@ -1041,48 +1093,92 @@ function renderAuth(){
     DB.session=acc.id; save(); render(); toast("歡迎，"+acc.name);
   });
 }
-function logout(){ DB.session=null; save(); render(); }
+function logout(){ clearDailyDraftStore(); DAILY_DRAFT=null; DB.session=null; save(); render(); }
 
 /* ================= 主框架 ================= */
 var NAV = [
- ["overview","總覽","▦",""],["cases","案件","▤",""],["schedules","排程派工","◷",""],["workers","師傅名冊","⚒",""],
- ["photos","施工照片","▣","現場"],["qc","品管監造中心","✓","品管監造"],["exports","匯出中心","⇩","品管監造"],
- ["quotes","報價單","$","經營"],["finance","材料收支","⇄","經營"],["calc","施工計算","∑","經營"],
- ["ai","AI 草稿助理","✎","工具"],["settings","設定與帳號","⚙","工具"]
+ ["overview","總覽","▦"],["cases","案件列表","▤"],["workers","師傅名冊","⚒"],
+ ["quotes","報價單","$"],["finance","收支管理","⇄"],["schedules","派工排程","◷"],
+ ["photos","施工照片","▣"],["qc","品管監造中心","✓"],["exports","匯出中心","⇩"],
+ ["calc","施工計算","∑"],["ai","AI 草稿助理","✎"],["settings","設定與帳號","⚙"]
 ];
+/* 主導覽收斂 5 入口，次功能歸次分頁（權限與原 NAV 相同） */
+var SECTIONS = [
+ {key:"home",label:"總覽",icon:"▦",subs:["overview"]},
+ {key:"projects",label:"案件",icon:"▤",subs:["cases","workers","quotes","finance"]},
+ {key:"site",label:"現場",icon:"⚒",subs:["schedules","photos"]},
+ {key:"qc",label:"品管監造",icon:"✓",subs:["qc"]},
+ {key:"manage",label:"匯出管理",icon:"⇪",subs:["exports","calc","ai","settings"]}
+];
+function navLabel(view){ var n=NAV.find(function(x){return x[0]===view;}); return n?n[1]:view; }
+function navVisible(view){ return (view!=="finance"&&view!=="quotes")||canFinance(); }
+function sectionOf(view){
+  var sec=SECTIONS.find(function(x){return x.subs.indexOf(view)>=0;});
+  return sec?sec.key:"home";
+}
 function go(view){
   if(view==="pw"){ UI.qcTop="public"; view="qc"; }
   if(view==="qc"&&!canManage()){ UI.qcTop="site"; if(["daily","check","defect","plan","rebar","progress"].indexOf(UI.qcTab)<0) UI.qcTab="progress"; }
   UI.view=view; render(); window.scrollTo(0,0);
+}
+function siteQuick(){
+  return '<div class="biggrid" role="group" aria-label="現場快捷">'+
+    '<button type="button" class="bigbtn" onclick="go(\'schedules\')"><span class="ic">▥</span>現場派工</button>'+
+    '<button type="button" class="bigbtn" onclick="go(\'photos\')"><span class="ic">▣</span>拍施工照片</button>'+
+    '<button type="button" class="bigbtn" onclick="editDaily()"><span class="ic">✎</span>填施工日誌</button>'+
+    '<button type="button" class="bigbtn alt" onclick="go(\'exports\')"><span class="ic">⇪</span>匯出報表</button></div>';
 }
 function render(){
   var m = me();
   if(!m){ renderAuth(); return; }
   if(UI.view==="finance" && !canFinance()) UI.view="overview";
   if(UI.view==="quotes" && !canFinance()) UI.view="overview";
-  var groups={}, order=[];
-  NAV.forEach(function(n){ if(n[0]==="finance"||n[0]==="quotes"){ if(!canFinance()) return; }
-    var g=n[3]||"工作台"; if(!groups[g]){groups[g]=[];order.push(g);} groups[g].push(n); });
+  var activeSec=sectionOf(UI.view);
   var side = '<aside class="side"><div class="brand"><div class="mark">工</div><div><b>工程工地管理</b><span>公版・本機儲存 '+APP_VERSION+'</span></div></div>'+
-    order.map(function(g){ return '<div class="navgroup">'+g+'</div>'+groups[g].map(function(n){
-      return '<button class="navbtn'+(UI.view===n[0]?" on":"")+'" onclick="go(\''+n[0]+'\')"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
-    }).join(""); }).join("")+
-    '<div class="who">'+esc(m.name)+'（'+ROLES[m.role]+'）<br><span class="tiny">資料只存在此瀏覽器</span><br>'+
+    '<nav aria-label="主選單">'+SECTIONS.map(function(sec){
+      var subs=sec.subs.filter(navVisible);
+      if(!subs.length) return "";
+      var h='<div class="navsec"><button class="navbtn'+(activeSec===sec.key?" on":"")+'" '+(activeSec===sec.key?'aria-current="page" ':"")+
+        'onclick="go(\''+subs[0]+'\')"><span class="ic" aria-hidden="true">'+sec.icon+'</span>'+sec.label+'</button>';
+      if(subs.length>1) h+=subs.map(function(v){
+        return '<button class="navsub'+(UI.view===v?" on":"")+'" '+(UI.view===v?'aria-current="page" ':"")+
+          'onclick="go(\''+v+'\')">'+navLabel(v)+'</button>';
+      }).join("");
+      if(sec.key==="site") h+='<button class="navsub" onclick="editDaily()">施工日誌</button>';
+      if(sec.key==="manage") h+='<button class="navsub" onclick="go(\'settings\')">備份與還原</button>';
+      return h+'</div>';
+    }).join("")+'</nav>'+
+    '<div class="who">'+esc(m.name)+'（'+ROLES[m.role]+'）<br><span class="tiny">資料只存在此瀏覽器，不同裝置不互通</span><br>'+
     '<button class="btn ghost sm" style="margin-top:8px" onclick="logout()">登出／切換帳號</button></div></aside>';
-  var bottom = '<nav class="bottomnav">'+
-    [["overview","總覽","▦"],["cases","案件","▤"],["schedules","排程","◷"],["qc","監造","✓"],["more","更多","≡"]].map(function(n){
-      var on = UI.view===n[0] || (n[0]==="more" && ["workers","photos","exports","quotes","finance","calc","ai","settings"].indexOf(UI.view)>=0);
-      return '<button class="'+(on?"on":"")+'" onclick="'+(n[0]==="more"?"openMore()":"go('"+n[0]+"')")+'"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
+  var bottom = '<nav class="bottomnav" aria-label="手機主選單">'+
+    SECTIONS.map(function(sec){
+      var subs=sec.subs.filter(navVisible);
+      var on=activeSec===sec.key;
+      var center=sec.key==="site";
+      return '<button class="'+(center?"center ":"")+(on?"on":"")+'" '+(on?'aria-current="page" ':"")+
+        (center?'aria-label="現場（派工、照片、施工日誌）" ':"")+
+        'onclick="go(\''+subs[0]+'\')"><span class="ic" aria-hidden="true">'+sec.icon+'</span>'+sec.label+'</button>';
     }).join("")+'</nav>';
+  var secDef=SECTIONS.find(function(x){return x.key===activeSec;});
+  var subnav="";
+  if(secDef&&(secDef.subs.filter(navVisible).length>1||activeSec==="site"||activeSec==="manage")){
+    subnav='<div class="subnav" role="tablist" aria-label="'+secDef.label+'次分頁">'+
+      secDef.subs.filter(navVisible).map(function(v){
+        return '<button type="button" role="tab" aria-selected="'+(UI.view===v)+'" class="'+(UI.view===v?"on":"")+
+          '" onclick="go(\''+v+'\')">'+navLabel(v)+'</button>';
+      }).join("")+
+      (activeSec==="site"?'<button type="button" onclick="editDaily()">施工日誌</button>':"")+
+      (activeSec==="manage"?'<button type="button" onclick="go(\'settings\')">備份與還原</button>':"")+
+      '</div>';
+  }
   var views={overview:vOverview,cases:vCases,schedules:vSchedules,workers:vWorkers,photos:vPhotos,
     quotes:vQuotes,finance:vFinance,calc:vCalc,qc:vQC,pw:vPW,exports:vExports,ai:vAI,settings:vSettings};
-  document.getElementById("app").innerHTML = '<div class="shell">'+side+'<main class="main">'+(views[UI.view]||vOverview)()+'</main></div>'+bottom;
+  document.getElementById("app").innerHTML = '<div class="shell">'+side+'<main class="main">'+subnav+(views[UI.view]||vOverview)()+'</main></div>'+bottom;
 }
-function openMore(){
-  var items = NAV.filter(function(n){ return ["workers","photos","exports","quotes","finance","calc","ai","settings"].indexOf(n[0])>=0 && (canFinance()||(n[0]!=="quotes"&&n[0]!=="finance")); });
-  openModal("更多功能", items.map(function(n){
-    return '<button class="navbtn" onclick="closeModal();go(\''+n[0]+'\')"><span class="ic">'+n[2]+'</span>'+n[1]+'</button>';
-  }).join("")+'<button class="navbtn" onclick="closeModal();logout()"><span class="ic">⇥</span>登出／切換帳號</button>');
+function openDrawer(title, bodyHTML){
+  document.getElementById("modalRoot").innerHTML =
+    '<div class="drawerback" onclick="if(event.target===this)closeModal()"><div class="drawer" role="dialog" aria-label="'+esc(title)+'">'+
+    '<div class="row between"><h2>'+esc(title)+'</h2><button class="btn ghost sm" onclick="closeModal()" aria-label="關閉">✕</button></div>'+bodyHTML+'</div></div>';
 }
 function pageHead(title, sub, actions){
   return '<div class="topbar"><div><h1>'+esc(title)+'</h1>'+(sub?'<div class="sub">'+esc(sub)+'</div>':"")+'</div><div class="row">'+(actions||"")+'</div></div>';
@@ -1275,8 +1371,30 @@ function vOverview(){
   var h=pageHead("總覽", today()+"・"+me().name+"（"+ROLES[me().role]+"）",
     canEdit()?'<button class="btn" onclick="editCase()">＋ 新增案件</button><button class="btn ghost" onclick="editSchedule()">＋ 新增排程</button>':"");
   if(cases.length===0 && DB.accounts.length<=1){
-    h+='<div class="notice blue"><b>開始使用：</b>先到「師傅名冊」新增師傅，再「新增案件」（填工程金額會自動判斷公共工程級距），接著排程派工。所有資料只存在這個瀏覽器，記得定期到「設定」匯出 JSON 備份。</div>';
+    h+='<div class="notice blue"><b>開始使用：</b>先到「案件 › 師傅名冊」新增師傅，再「新增案件」（填工程金額會自動判斷公共工程級距），接著到「現場」排程派工。所有資料只存在這個瀏覽器（localStorage），不同裝置不互通，記得定期到「匯出管理 › 設定與帳號」匯出 JSON 備份。</div>';
   }
+  /* 結論先行：逾期警示置頂＋現場快捷＋今日待辦 */
+  var overdueCases=cases.filter(function(c){return ["已完工","已完成","已結案"].indexOf(c.status)<0&&c.endDate&&c.endDate<today();});
+  var missingLog=cases.filter(function(c){return c.status==="進行中"&&!DB.daily.some(function(d){return d.caseId===c.id&&d.date===today();});});
+  var unsigned=DB.daily.filter(function(d){return canSeeCase(d.caseId)&&!d.signatureData;});
+  var alertCount=od.length+odDef.length+overdueCases.length;
+  if(alertCount){
+    h+='<div class="alertcard" role="alert"><h2>⚠ 先處理逾期事項（共 '+alertCount+' 項）</h2>'+
+      overdueCases.map(function(c){return '<button type="button" onclick="go(\'cases\')">案件「'+esc(c.name)+'」預計 '+esc(c.endDate)+' 完工已逾期 ›</button>';}).join("")+
+      (od.length?'<button type="button" onclick="UI.schedFilter=\'overdue\';go(\'schedules\')">逾期未完成排程 '+od.length+' 筆 ›</button>':"")+
+      (odDef.length?'<button type="button" onclick="goQC(\'site\',\'defect\')">缺失逾期未改善 '+odDef.length+' 件 ›</button>':"")+
+      '</div>';
+  }
+  h+=siteQuick();
+  h+='<h2 style="font-size:16.5px;margin:4px 0 10px">今日待辦（'+today()+'）</h2><div class="todogrid">'+
+    [['今日派工排程',todaySched.length,"","go('schedules')"],
+     ['今日未填施工日誌的進行中案件',missingLog.length,missingLog.length?"hot":"","editDaily()"],
+     ['缺失待改善',defs.length,odDef.length?"hot":"","goQC('site','defect')"],
+     ['施工日誌待簽章',unsigned.length,unsigned.length?"warm":"","goQC('site','daily')"],
+     ['逾期未完成排程',od.length,od.length?"hot":"","UI.schedFilter='overdue';go('schedules')"]
+    ].map(function(t){
+      return '<button type="button" class="todocard '+t[2]+'" onclick="'+t[3]+'"><span>'+t[0]+'</span><span class="n">'+t[1]+'</span></button>';
+    }).join("")+'</div>';
   h+='<div class="grid g4" style="margin-bottom:14px">'+
     '<div class="kpi"><div class="n">'+cases.length+'</div><div class="t">案件（進行中 '+cases.filter(function(c){return c.status==="進行中";}).length+'）</div></div>'+
     '<div class="kpi'+(od.length?" alert":"")+'"><div class="n">'+od.length+'</div><div class="t">逾期排程</div></div>'+
@@ -1295,13 +1413,6 @@ function vOverview(){
       }).join("")
       :'<p class="small muted">目前沒有未完成的自主檢查。到「品管監造中心／現場品管／自主檢查」依土建、消防、機電、職安衛分類選範本建表。</p>')+
     '</div>';
-  if(od.length||odDef.length){
-    h+='<div class="card"><h2>⚠ 逾期置頂</h2>'+
-      od.map(function(s){return '<div class="item overdue"><span class="title">'+esc(s.title)+'</span> '+statusTag("逾期")+
-        '<div class="small muted">'+esc(caseName(s.caseId))+'・'+esc(workerName(s.workerId))+'・原定 '+esc(s.date)+'</div></div>';}).join("")+
-      odDef.map(function(d){return '<div class="item overdue"><span class="title">缺失：'+esc(d.title)+'</span> '+statusTag("逾期")+
-        '<div class="small muted">'+esc(caseName(d.caseId))+'・改善期限 '+esc(d.due)+'</div></div>';}).join("")+'</div>';
-  }
   h+='<div class="grid g2"><div class="card"><h2>今日排程</h2>'+
     (todaySched.length?todaySched.map(function(s){return schedItem(s);}).join(""):'<div class="empty">今日尚無排程</div>')+'</div>'+
     '<div class="card"><h2>案件進度</h2>'+
@@ -1330,16 +1441,58 @@ function vOverview(){
 }
 
 /* ================= 案件 ================= */
+function caseDetail(id){
+  var c=DB.cases.find(function(x){return x.id===id;}); if(!c||!canSeeCase(id)) return;
+  var fp=flowProgress(c.id);
+  var sched=DB.schedules.filter(function(x){return x.caseId===id;}).sort(function(a,b){return a.date<b.date?1:-1;});
+  var defs=DB.defects.filter(function(x){return x.caseId===id&&x.status!=="已結案"&&x.status!=="作廢";});
+  var rows=[["狀態",c.status],["工程類型",c.workType||"一般工程"],["業主／主辦機關",c.client||"—"],
+    ["工地地址",c.address||"—"],["施工廠商",c.contractor||"—"],["監造單位",c.supervisor||"—"],
+    ["工地主任",c.siteManager||"未填"],["期間",(c.startDate||"—")+" ~ "+(c.endDate||"—")],
+    ["施工進度",(Number(c.progress)||0)+"%"],["品管流程",fp.done+" / "+fp.total],
+    ["契約工期",(c.durationType||"日曆天")+(c.approvedDays?" 核定 "+c.approvedDays+" 天":"")+(c.extensionDays?"＋展延 "+c.extensionDays+" 天":"")+(c.exemptDays?"（免計 "+c.exemptDays+" 天）":"")],
+    ["備註",c.notes||"—"]];
+  if(me().role!=="worker") rows.splice(3,0,["工程金額",money(caseAmount(c))]);
+  openDrawer("案件詳情",
+    '<p class="small muted" style="margin:4px 0 12px">案件 › '+esc(c.name)+'</p>'+
+    '<div class="bar" style="margin-bottom:12px"><i style="width:'+(Number(c.progress)||0)+'%"></i></div>'+
+    '<table><tbody>'+rows.map(function(r){return '<tr><th style="width:34%">'+esc(r[0])+'</th><td>'+esc(r[1])+'</td></tr>';}).join("")+'</tbody></table>'+
+    '<h3>近期排程（'+sched.length+'）</h3>'+
+    (sched.length?sched.slice(0,5).map(function(x){return '<div class="item"><b>'+esc(x.title)+'</b><div class="small muted">'+esc(x.date)+'・'+esc(workerName(x.workerId))+'・'+esc(x.status)+'</div></div>';}).join(""):'<p class="small muted">尚無排程</p>')+
+    '<h3>未結案缺失（'+defs.length+'）</h3>'+
+    (defs.length?defs.slice(0,5).map(function(x){return '<div class="item'+(x.due&&x.due<today()?" overdue":"")+'"><b>'+esc(x.title)+'</b><div class="small muted">期限 '+esc(x.due||"—")+'・'+esc(x.status)+'</div></div>';}).join(""):'<p class="small muted">無未結案缺失</p>')+
+    '<div class="row" style="margin-top:14px">'+
+    (canEdit()&&me().role!=="worker"?'<button class="btn" onclick="editCase(\''+c.id+'\')">編輯案件</button>':"")+
+    '<button class="btn ghost" onclick="closeModal();goQC(\'site\',\'daily\',\''+c.id+'\')">施工日誌</button>'+
+    '<button class="btn ghost" onclick="closeModal();caseReport(\''+c.id+'\')">列印報告</button></div>');
+}
 function vCases(){
   var q=UI.caseQ.toLowerCase();
-  var list=visibleCases().filter(function(c){return !q||(c.name+c.client+c.address).toLowerCase().indexOf(q)>=0;});
+  var list=visibleCases().filter(function(c){
+    if(UI.caseStatus!=="全部"&&c.status!==UI.caseStatus) return false;
+    return !q||(c.name+c.client+c.address).toLowerCase().indexOf(q)>=0;
+  }).sort(function(a,b){
+    if(UI.caseSort==="name") return a.name<b.name?-1:1;
+    if(UI.caseSort==="progress") return (Number(b.progress)||0)-(Number(a.progress)||0);
+    if(UI.caseSort==="amount") return caseAmount(b)-caseAmount(a);
+    return (a.endDate||"9999")<(b.endDate||"9999")?-1:1;
+  });
   var h=pageHead("案件","工程金額自動判斷公共工程級距與應辦品管事項",
     canEdit()&&me().role!=="worker"?'<button class="btn" onclick="editCase()">＋ 新增案件</button>':"");
-  h+='<div class="card"><input type="text" placeholder="搜尋案件名稱、業主、地址…" value="'+esc(UI.caseQ)+'" oninput="UI.caseQ=this.value;render();var i=document.querySelector(\'.card input\');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>';
-  if(!list.length) return h+'<div class="empty">尚無案件'+(me().role==="worker"?"（師傅只看指派給自己的案件）":me().role==="viewer"?"（業主只看管理員指定的案件）":"，點右上「新增案件」開始")+'</div>';
-  return h+list.map(function(c){
+  h+='<div class="card"><div class="row"><input type="text" aria-label="搜尋案件" style="flex:1;min-width:180px" placeholder="搜尋案件名稱、業主、地址…" value="'+esc(UI.caseQ)+'" oninput="UI.caseQ=this.value;render();var i=document.querySelector(\'input[aria-label=搜尋案件]\');i.focus();i.setSelectionRange(i.value.length,i.value.length)">'+
+    '<select aria-label="案件排序" style="width:auto" onchange="UI.caseSort=this.value;render()">'+
+    [["endDate","依預定完工"],["name","依案件名稱"],["progress","依施工進度"],["amount","依工程金額"]].map(function(o){
+      return '<option value="'+o[0]+'"'+(UI.caseSort===o[0]?" selected":"")+'>'+o[1]+'</option>';
+    }).join("")+'</select></div>'+
+    '<div class="tabs" style="margin:12px 0 0" role="group" aria-label="案件狀態篩選">'+
+    ["全部","待開工","未開始","進行中","暫停","已完工","已完成","已結案"].map(function(st){
+      return '<button class="'+(UI.caseStatus===st?"on":"")+'" onclick="UI.caseStatus=\''+st+'\';render()">'+st+'</button>';
+    }).join("")+'</div></div>';
+  if(!list.length) return h+'<div class="empty">沒有符合的案件'+(me().role==="worker"?"（師傅只看指派給自己的案件）":me().role==="viewer"?"（業主只看管理員指定的案件）":"，點「新增案件」開始，或清除搜尋與篩選")+'</div>';
+  return h+'<div class="casegrid">'+list.map(function(c){
     var fp=flowProgress(c.id);
-    return '<div class="item"><div class="row between"><span class="title" style="font-size:16.5px">'+esc(c.name)+'</span>'+statusTag(c.status)+'</div>'+
+    var caseOverdue=["已完工","已完成","已結案"].indexOf(c.status)<0&&c.endDate&&c.endDate<today();
+    return '<div class="item'+(caseOverdue?" overdue":"")+'"><div class="row between"><span class="title" style="font-size:16.5px">'+esc(c.name)+'</span><span>'+statusTag(c.status)+(caseOverdue?" "+statusTag("逾期"):"")+'</span></div>'+
     '<div class="small muted"><span class="tag '+(c.workType==="公共工程"?"amber":"gray")+'">'+esc(c.workType||"一般工程")+'</span> '+esc(c.client||"")+(c.address?"・"+esc(c.address):"")+(c.startDate?"・"+esc(c.startDate)+" ~ "+esc(c.endDate||""):"")+'</div>'+
     (me().role!=="worker"?'<div style="margin:6px 0"><b>'+money(caseAmount(c))+'</b> '+tierBadges(c)+'</div>':"")+
     '<div class="small">施工進度 <b>'+(Number(c.progress)||0)+'%</b>・品管流程 '+fp.done+'/'+fp.total+
@@ -1353,6 +1506,7 @@ function vCases(){
       (c.extensionDays?'＋展延 '+c.extensionDays+' 天':"")+(c.exemptDays?'（免計 '+c.exemptDays+' 天）':"")+'</div>':"")+
     (c.notes?'<div class="small muted">'+esc(c.notes)+'</div>':"")+
     '<div class="row" style="margin-top:8px">'+
+      '<button class="btn sm" onclick="caseDetail(\''+c.id+'\')">詳情</button>'+
       (canEdit()&&me().role!=="worker"?'<button class="btn ghost sm" onclick="editCase(\''+c.id+'\')">編輯</button>':"")+
       '<button class="btn ghost sm" onclick="goQC(\'public\',\'flow\',\''+c.id+'\')">品管流程</button>'+
       '<button class="btn ghost sm" onclick="UI.checkDisc=\'全部\';goQC(\'site\',\'inspection\',\''+c.id+'\')">自主檢查</button>'+
@@ -1360,7 +1514,7 @@ function vCases(){
       '<button class="btn ghost sm" onclick="caseReport(\''+c.id+'\')">列印報告</button>'+
       (canEdit()&&me().role!=="worker"?'<button class="btn danger sm" onclick="delItem(\'cases\',\''+c.id+'\',\''+'這筆紀錄'+'\')">刪除</button>':"")+
     '</div></div>';
-  }).join("");
+  }).join("")+'</div>';
 }
 function editCase(id){
   var c=DB.cases.find(function(x){return x.id===id;})||{name:"",workType:"一般工程",client:"",address:"",amount:"",budget:"",contractor:"",supervisor:"",startDate:today(),endDate:"",status:"待開工",progress:0,notes:"",
@@ -1473,6 +1627,7 @@ function vSchedules(){
   });
   var h=pageHead("排程派工","逾期自動置頂・師傅可打卡回報",
     canEdit()&&m.role!=="worker"?'<button class="btn" onclick="editSchedule()">＋ 新增排程</button>':"");
+  h+=siteQuick();
   h+='<div class="tabs">'+[["all","全部"],["today","今日"],["open","未完成"],["overdue","逾期"]].map(function(t){
     return '<button class="'+(UI.schedFilter===t[0]?"on":"")+'" onclick="UI.schedFilter=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join("")+'</div>';
   return h+(list.length?list.map(schedItem).join(""):'<div class="empty">尚無排程</div>');
@@ -1565,6 +1720,7 @@ function vPhotos(){
     '<button class="btn ghost" onclick="photoReport()">列印照片報告</button>'+
     (canEdit()?'<label class="btn" style="cursor:pointer">＋ 上傳照片<input type="file" accept="image/*" multiple style="display:none" onchange="uploadPhotos(this)"></label>':""));
   if(storageBytes()>4*1048576) h+='<div class="notice">⚠ 本機儲存空間接近上限，請匯出備份後刪除舊照片，或改存雲端相簿並在此保留紀錄。</div>';
+  h+=siteQuick();
   h+='<div class="tabs">'+[["all","全部"]].concat(PHOTO_CATS.map(function(c){return [c,c];})).map(function(t){
     return '<button class="'+(UI.photoCat===t[0]?"on":"")+'" onclick="UI.photoCat=\''+t[0]+'\';render()">'+t[1]+'</button>';}).join("")+'</div>';
   if(!list.length) return h+'<div class="empty">尚無照片，點「上傳照片」新增（可多選）</div>';
@@ -1873,6 +2029,35 @@ var DAILY_SAFETY_TEMPLATES=[
 ];
 var DAILY_SAMPLING_KINDS=["混凝土坍度","混凝土氯離子","混凝土試體","鋼筋取樣","回填壓實度","其他試驗"];
 var DAILY_DRAFT=null;
+/* 新日誌草稿自動儲存：僅存 sessionStorage 並依登入帳號隔離，登出清除，
+   避免共用裝置跨帳號還原；不進 JSON 備份與匯出 HTML。 */
+function dailyDraftKey(){ var m=me(); return "gongdi-dailylog-draft-v1-"+(m?m.id:"anon"); }
+function saveDailyDraftStore(){
+  if(!DAILY_DRAFT||DAILY_DRAFT.id) return;
+  try{
+    DAILY_DRAFT.draftSavedAt=nowTime();
+    sessionStorage.setItem(dailyDraftKey(),JSON.stringify(DAILY_DRAFT));
+    var el=document.getElementById("dailyDraftNote");
+    if(el) el.textContent="草稿已自動儲存 "+DAILY_DRAFT.draftSavedAt+"（本分頁暫存，依帳號隔離；正式儲存後清除）";
+  }catch(e){}
+}
+function clearDailyDraftStore(){
+  try{ sessionStorage.removeItem(dailyDraftKey()); }catch(e){}
+}
+function loadDailyDraftStore(){
+  try{
+    var raw=sessionStorage.getItem(dailyDraftKey());
+    if(!raw) return null;
+    var d=JSON.parse(raw);
+    if(!d||d.id||!visibleCases().some(function(c){return c.id===d.caseId;})) return null;
+    if(!Array.isArray(d.workItems)||!Array.isArray(d.materialMgmt)||!Array.isArray(d.sampling)) return null;
+    if(!Array.isArray(d.confirmed)||d.confirmed.length!==4) d.confirmed=[false,false,false,false];
+    d.step=Math.max(0,Math.min(3,Number(d.step)||0));
+    d.signatureData=safeImg(d.signatureData);
+    d.restored=true;
+    return d;
+  }catch(e){ return null; }
+}
 
 function dailyFilteredLogs(){
   if(UI.dailyCase&&!visibleCases().some(function(c){return c.id===UI.dailyCase;})) UI.dailyCase="";
@@ -2176,7 +2361,9 @@ function dailyFormHTML(d){
   var steps=["表頭","項目・材料","人員・職安","試驗・簽章"];
   var lag=(d.plannedProgress!==""&&d.actualProgress!=="")
     ?Number(d.plannedProgress)-Number(d.actualProgress):0;
-  var h='<div class="dailysteps" role="tablist" aria-label="施工日誌填寫段落">'+
+  var h=(d.id?'<p class="small muted">編輯既有日誌</p>'
+      :'<p class="small muted" id="dailyDraftNote">'+(d.restored?"已還原上次未儲存的草稿，請逐段核對日期與內容。":"草稿自動儲存中…（本分頁暫存，依帳號隔離）")+'</p>')+
+    '<div class="dailysteps" role="tablist" aria-label="施工日誌填寫段落">'+
     steps.map(function(step,i){
       return '<button type="button" role="tab" id="dailyStepTab'+i+'" aria-selected="'+(d.step===i)+
         '" class="'+(d.step===i?"on":"")+'" onclick="dailySetStep('+i+')">'+
@@ -2300,6 +2487,7 @@ function dailyFormHTML(d){
 }
 function rerenderDailyForm(preserveScroll){
   if(!DAILY_DRAFT)return;
+  saveDailyDraftStore();
   var modal=document.querySelector(".modal");
   var top=preserveScroll&&modal?modal.scrollTop:0;
   openModal(DAILY_DRAFT.id?"編輯施工日誌":"新增施工日誌",dailyFormHTML(DAILY_DRAFT));
@@ -2339,6 +2527,7 @@ function refreshDailyDynamic(){
 function dailyInput(el){
   var d=DAILY_DRAFT;
   if(!d||!el)return;
+  setTimeout(saveDailyDraftStore,0);
   if(el.dataset.row){
     var row=d[el.dataset.row][Number(el.dataset.i)];
     if(row)row[el.dataset.f]=el.dataset.f==="qty"&&el.dataset.row!=="sampling"
@@ -2513,6 +2702,7 @@ function initDailySignPad(){
       if(!drawing)return;
       drawing=false;
       DAILY_DRAFT.signatureData=cv.toDataURL("image/png");
+      saveDailyDraftStore();
       refreshDailyDynamic();
     });
   });
@@ -2520,6 +2710,7 @@ function initDailySignPad(){
 function dailyClearSignature(){
   if(!DAILY_DRAFT)return;
   DAILY_DRAFT.signatureData="";
+  saveDailyDraftStore();
   var cv=document.getElementById("dailySigPad");
   if(cv)cv.getContext("2d").clearRect(0,0,cv.width,cv.height);
   refreshDailyDynamic();
@@ -2573,8 +2764,11 @@ function editDaily(id){
       signatureName:(c&&c.siteManager)||"",signatureData:"",signedAt:"",
       createdAt:"",createdBy:"",defectNoticeText:""
     };
+    var restoredDraft=loadDailyDraftStore();
+    if(restoredDraft) DAILY_DRAFT=restoredDraft;
   }
   rerenderDailyForm(false);
+  if(DAILY_DRAFT&&DAILY_DRAFT.restored) toast("已還原上次未儲存的施工日誌草稿");
 }
 function syncDailyWritebacks(record){
   var marker="施工日誌自動帶入 #"+record.id;
@@ -2701,6 +2895,7 @@ function saveDaily(){
     if(c&&!later)c.progress=actual;
   }
   var pct=dailyCompletenessPct(dailyAllChecks(record));
+  clearDailyDraftStore();
   DAILY_DRAFT=null;
   save();closeModal();render();
   toast("施工日誌已儲存（完整度 "+pct+"%）");
@@ -5162,9 +5357,10 @@ function vExports(){
     '<div class="notice blue" style="margin-top:12px" role="status">預覽：'+
     esc(s.caseId?caseName(s.caseId):(canManage()?"全部案件":"全部可見案件"))+'・'+(s.from||"不限")+' ～ '+(s.to||"不限")+
     '・已勾選 '+types.length+' 類、共 <b>'+total+'</b> 筆'+(total===0?"（目前篩選下無紀錄）":"")+'</div>'+
-    '<div class="row"><button class="btn" onclick="expBatchPrint()">合併列印／存 PDF</button>'+
-    '<button class="btn ghost" onclick="expBatchCsv()">下載 CSV（Excel）</button>'+
-    '<button class="btn ghost" onclick="expBatchZip()">下載 ZIP 打包</button></div>'+
+    '<div class="biggrid" style="grid-template-columns:repeat(3,1fr)">'+
+    '<button class="bigbtn" onclick="expBatchPrint()"><span class="ic">⇩</span>合併列印／存 PDF</button>'+
+    '<button class="bigbtn alt" onclick="expBatchCsv()"><span class="ic">▦</span>下載 CSV（Excel）</button>'+
+    '<button class="bigbtn alt" onclick="expBatchZip()"><span class="ic">▣</span>下載 ZIP 打包</button></div>'+
     '<p class="small muted">合併列印會依 A4 逐表分頁，列印預覽中用瀏覽器列印另存 PDF；ZIP 含各類 CSV、合併報表 HTML 與說明，勾選照片牆時一併打包照片本體（最多 100 張）。</p></div>';
   h+='<div class="card"><h2>官方格式表單（單筆匯出）</h2>'+
     '<p class="small muted">從既有紀錄產生 A4 官方格式表單，自動帶入工程、主辦機關、承攬廠商、監造單位、日期與人員，'+
@@ -5184,8 +5380,8 @@ function vExports(){
           list.map(function(r){
             return '<option value="'+esc(r.id)+'"'+(rec&&r.id===rec.id?" selected":"")+'>'+esc(kind.opt(r))+'</option>';
           }).join("")+'</select>'+
-          '<button class="btn ghost sm" onclick="expOfficialPrint(\''+kind.key+'\')">列印／PDF</button>'+
-          '<button class="btn ghost sm" onclick="expOfficialCsv(\''+kind.key+'\')">CSV</button></div>'
+          '<button class="btn" onclick="expOfficialPrint(\''+kind.key+'\')">列印／PDF</button>'+
+          '<button class="btn ghost" onclick="expOfficialCsv(\''+kind.key+'\')">CSV</button></div>'
           :'<div class="small muted" style="margin-top:6px">尚無此類紀錄，先在品管監造中心建立後即可匯出。</div>')+
         '</div>';
     }).join("")+'</div>';
@@ -5228,7 +5424,7 @@ function vSettings(){
     '<button class="btn ghost" onclick="exportHTML(true)">匯出含資料 HTML</button></div>'+
     '<p class="small muted">版本：'+APP_VERSION+'。JSON 備份 v4 包含案件契約工期、施工日誌八欄與簽章、材料紀錄、四分類範本、檢查紀錄、監造六模組表單、進度數量與照片本體（檔案會較大）；可匯入舊版公版備份與主空間備份 v4（主空間照片／圖面僅有中繼資料，不建立破圖紀錄）。匯入依各紀錄更新時間合併，不覆蓋較新的紀錄。單一 HTML 檔可直接傳給別人開啟使用；「含資料」版會把目前資料（含帳號雜湊）一起打包，分享前請確認內容。API Key 不會被匯出到備份或 HTML。</p></div>';
   h+='<div class="card"><h2>PWA 安裝與部署</h2>'+
-    '<p class="small">本頁已內建 manifest 與 service worker 註冊程式碼。匯出 HTML 後部署到 GitHub Pages 等靜態空間，再把 manifest.json 與 sw.js 放在同目錄，即可「加入主畫面」安裝並離線開啟。</p>'+
+    '<p class="small"><b>PWA 安裝／離線與 Android 原生功能（浮動視窗、通知連動）在本單一 HTML 公版未實作。</b>頁面僅預留 manifest 與 service worker 註冊程式碼；匯出 HTML 部署到 GitHub Pages 等 HTTPS 靜態空間，並把 manifest.json 與 sw.js 放在同目錄後，才可「加入主畫面」安裝並離線開啟。Android 原生功能需另行打包 APK。</p>'+
     '<div class="row"><button class="btn ghost" onclick="downloadManifest()">下載 manifest.json</button>'+
     '<button class="btn ghost" onclick="downloadSW()">下載 sw.js</button>'+
     '<button class="btn ghost" onclick="installPWA()">安裝 App（若支援）</button></div>'+
@@ -5617,7 +5813,7 @@ function downloadManifest(){
 }
 function downloadSW(){
   download("sw.js",
-    "const CACHE='gongdi-v6-20261224';\n"+
+    "const CACHE='gongdi-v7-20261225';\n"+
     "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json'])).then(()=>self.skipWaiting()));});\n"+
     "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()));});\n"+
     "self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r;}).catch(()=>caches.match(e.request)));});\n",
@@ -5631,7 +5827,7 @@ function installPWA(){
 }
 function wipeAll(){
   askSure("確定清除全部本機資料？此動作無法復原。",function(){
-    localStorage.removeItem(LS_KEY); DB=blankDB(); UI.view="overview"; render(); toast("已清除全部資料");
+    localStorage.removeItem(LS_KEY); clearDailyDraftStore(); DAILY_DRAFT=null; DB=blankDB(); UI.view="overview"; render(); toast("已清除全部資料");
   });
 }
 
