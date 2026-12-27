@@ -38,6 +38,3 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: gong-cheng-gong-di-guan-li.apk
-          body: |
-            工程工地管理 Android APK（Capacitor 打包，未簽章 debug 版）。
-            安裝時手機需允許「未知來源」。資料存放在手機本機。
