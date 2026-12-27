@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#b45309">
+<meta name="theme-color" content="#0f2f47">
 <title>工程工地管理（公版）</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23b45309'/%3E%3Cpath d='M20 78 L50 25 L80 78 Z' fill='none' stroke='white' stroke-width='8'/%3E%3C/svg%3E">
-<link rel="manifest" href='data:application/manifest+json,{"name":"工程工地管理（公版）","short_name":"工地管理","start_url":".","display":"standalone","background_color":"#f6f4ef","theme_color":"#b45309","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23b45309%27/%3E%3Cpath d=%27M20 78 L50 25 L80 78 Z%27 fill=%27none%27 stroke=%27white%27 stroke-width=%278%27/%3E%3C/svg%3E","sizes":"any","type":"image/svg+xml","purpose":"any"}]}'>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230f2f47'/%3E%3Cpath d='M20 78 L50 25 L80 78 Z' fill='none' stroke='white' stroke-width='8'/%3E%3C/svg%3E">
+<link rel="manifest" href='data:application/manifest+json,{"name":"工程工地管理（公版）","short_name":"工地管理","start_url":".","display":"standalone","background_color":"#f2f5f7","theme_color":"#0f2f47","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%230f2f47%27/%3E%3Cpath d=%27M20 78 L50 25 L80 78 Z%27 fill=%27none%27 stroke=%27white%27 stroke-width=%278%27/%3E%3C/svg%3E","sizes":"any","type":"image/svg+xml","purpose":"any"}]}'>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f4f1ea; --panel:#fffdf8; --panel2:#efe9dd; --ink:#23201a; --muted:#59544a;
@@ -218,6 +218,107 @@ input[type=month]{width:100%;background:var(--bg);border:1px solid var(--line);b
   #printArea .export-page{page-break-after:always}
   @page{size:A4 portrait;margin:12mm}
 }
+
+/* ===== v1.6 unslop「藍圖與告示牌」：藍圖墨藍＋紙白、髮絲線、方角；
+   紅只給逾期／不合格／緊急，綠只給完成／結案，琥珀只給待辦提醒。
+   藍圖格線只出現在側欄與登入表頭，不進正文區。 ===== */
+:root{
+  --bg:#f2f5f7; --panel:#ffffff; --panel2:#e8eef2; --ink:#16242f; --muted:#46596a;
+  --line:#c3d0da; --accent:#17557f; --accent-ink:#ffffff; --accent2:#17557f;
+  --danger:#b3261e; --warn:#8f5c04; --ok:#1c7340; --info:#17557f;
+  --chip:#e8eef2; --shadow:none; --radius:2px;
+  --sidebar:#0f2f47; --sidebar-text:#c9dae7;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0c141b;--panel:#15212c;--panel2:#1c2c3a;--ink:#e9f0f5;--muted:#a7bccc;--line:#31485c;
+    --accent:#82badd;--accent-ink:#0a2236;--accent2:#82badd;--danger:#ff8f82;--warn:#f0b84a;
+    --ok:#4cc38a;--info:#82badd;--chip:#1c2c3a;--sidebar:#081a29;--sidebar-text:#c9dae7}
+}
+body{font-size:15.5px}
+::selection{background:var(--accent);color:var(--accent-ink)}
+/* 方角：全站收成圖說方角（地圖圖釘與進度條保留圓形功能形狀） */
+.card,.kpi,.item,.btn,.tag,.tabs button,.subnav button,.navbtn,.navsub,.bigbtn,.alertcard,
+.todocard,.modulecard,.disc,.ckitem,.rowcard,.flowstep,.checkline,.checkpanel,.empty,.notice,
+.photo,.planwrap,.modal,.authcard,.toast,.thumb,.dailyphotos img,.sigpreview,.sigpad,
+input[type=text],input[type=password],input[type=number],input[type=date],input[type=time],
+input[type=tel],input[type=email],input[type=month],select,textarea,
+table.resp tr,.dailysteps button,.bottomnav button{border-radius:2px}
+.card,.kpi,.item,.modulecard,.disc,.todocard,.alertcard,.bigbtn{box-shadow:none}
+.card{border-color:var(--line)}
+/* 襯線只給標題，正文維持黑體 */
+.topbar h1,.card h2,.drawer h2,.modal h2,.authcard h1,.brand b,.alertcard h2,.signboard h2{
+  font-family:"Noto Serif TC","Songti TC","PMingLiU",serif;letter-spacing:.01em}
+.topbar{border-bottom:1px solid var(--line);padding-bottom:10px}
+.topbar h1{font-size:23px;font-weight:900}
+/* 側欄：藍圖墨藍＋格線 */
+.side{background:var(--sidebar);color:var(--sidebar-text);border-right:0;
+  background-image:linear-gradient(to right,rgb(255 255 255/.055) 1px,transparent 1px),
+  linear-gradient(to bottom,rgb(255 255 255/.055) 1px,transparent 1px);background-size:26px 26px}
+.side .brand{border-bottom:1px solid rgb(255 255 255/.25)}
+.side .brand span{color:var(--sidebar-text);opacity:.75}
+.brand .mark{background:none;border:1.5px solid currentColor;border-radius:2px;color:inherit}
+.side .navbtn{color:var(--sidebar-text)}
+.side .navbtn:hover{background:rgb(255 255 255/.08)}
+.side .navbtn.on{background:#ffffff;color:var(--sidebar);font-weight:800}
+.side .navsub{color:var(--sidebar-text);opacity:.85}
+.side .navsub:hover{background:rgb(255 255 255/.08);color:#fff;opacity:1}
+.side .navsub.on{background:rgb(255 255 255/.14);color:#fff;opacity:1;box-shadow:inset 3px 0 0 #fff}
+.side .who{border-top:1px solid rgb(255 255 255/.25);color:var(--sidebar-text)}
+.side .who .btn.ghost{background:none;color:#fff;border-color:rgb(255 255 255/.45)}
+/* 按鈕與分頁：墨藍實心／髮絲線外框 */
+.btn.teal{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tabs button.on,.subnav button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.bigbtn{background:var(--sidebar);color:#fff}
+.bigbtn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--line)}
+.dailysteps button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.modulecard.on,.disc.on{border-color:var(--accent);background:var(--panel2);box-shadow:inset 3px 0 0 var(--accent)}
+.flowstep.done{border-color:var(--ok)}
+input[type=text],input[type=password],input[type=number],input[type=date],input[type=time],
+input[type=tel],input[type=email],input[type=month],select,textarea{background:var(--panel)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.checkline input{accent-color:var(--accent)}
+/* 狀態色紀律：紅=逾期/不合格，綠=完成，琥珀=待辦，其餘中性 */
+.tag{background:var(--panel2);color:var(--muted);border:1px solid var(--line);padding:0 7px}
+.tag.red{background:none;color:var(--danger);border-color:var(--danger)}
+.tag.green{background:none;color:var(--ok);border-color:var(--ok)}
+.tag.amber{background:none;color:var(--warn);border-color:var(--warn)}
+.tag.blue{background:none;color:var(--accent);border-color:var(--accent)}
+.tag.gray{background:var(--panel2);color:var(--muted)}
+.bar>i{background:var(--accent)} .bar>i.plan{background:var(--muted)}
+.meter>i{background:var(--accent)}
+.item.overdue{border-color:var(--danger);background:var(--panel);box-shadow:inset 3px 0 0 var(--danger)}
+.kpi.alert{border-color:var(--danger);box-shadow:inset 3px 0 0 var(--danger)}
+.alertcard{border:1px solid var(--danger);box-shadow:inset 3px 0 0 var(--danger)}
+.todocard.hot{border-color:var(--danger)}
+.ckitem.fail{border-color:var(--danger)}
+.notice{border-color:var(--warn);background:var(--panel);box-shadow:inset 3px 0 0 var(--warn)}
+.notice.blue{border-color:var(--line);background:var(--panel);box-shadow:inset 3px 0 0 var(--accent)}
+.empty{border:1px dashed var(--line)}
+th{border-bottom:2px solid var(--ink);color:var(--ink);font-weight:700}
+/* 手機底欄：平底列，選中以頂槓標示（取消中央圓鈕） */
+@media(max-width:820px){
+  .bottomnav{padding-top:0}
+  .bottomnav button{position:relative;border-radius:0}
+  .bottomnav button.on{color:var(--accent);background:none}
+  .bottomnav button.on::before{content:"";position:absolute;top:0;left:12px;right:12px;height:3px;background:var(--accent)}
+  .bottomnav button.center{color:var(--muted);font-weight:600;padding-top:0}
+  .bottomnav button.center .ic{position:static;transform:none;width:auto;height:auto;border:0;background:none;box-shadow:none;font-size:19px;color:inherit}
+  .bottomnav button.center.on{color:var(--accent);font-weight:800}
+  .bottomnav button.center.on .ic{background:none;color:var(--accent)}
+}
+/* 登入／首次設定：藍圖表頭帶 */
+.authcard{padding:0 26px 26px;overflow:hidden}
+.authcard .brand{margin:0 -26px 18px!important;padding:20px 26px!important;background:var(--sidebar);color:#fff;
+  background-image:linear-gradient(to right,rgb(255 255 255/.055) 1px,transparent 1px),
+  linear-gradient(to bottom,rgb(255 255 255/.055) 1px,transparent 1px);background-size:26px 26px}
+.authcard .brand span{color:var(--sidebar-text)}
+.toast{background:var(--sidebar);color:#fff;border:1px solid rgb(255 255 255/.25)}
+.drawer{box-shadow:none;border-left:1px solid var(--line)}
+.modalback,.drawerback{background:rgba(8,26,41,.55)}
+.credit{margin-top:28px;border-top:1px solid var(--line);padding-top:10px;font-size:12px;color:var(--muted)}
+.credit a{color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -249,7 +350,7 @@ var SEED_SERVICES = [
  ["衛浴設備","套",38000],["廚具安裝","式",95000],["清潔細清","坪",600]
 ].map(function(s){ return {id:uid()+Math.random(),name:s[0],unit:s[1],price:s[2]}; });
 
-var APP_VERSION = "v1.5.0（人性化 UI）";
+var APP_VERSION = "v1.6.0（藍圖與告示牌）";
 var DISCIPLINES = ["土建","消防","機電","職安衛"];
 var DISC_FILTERS = ["全部","土建","消防","機電","職安衛","未分類"];
 /* 預載自檢範本：土建10／消防9／機電10／職安衛13，與主空間一致。
@@ -1067,7 +1168,7 @@ function renderAuth(){
       fld("帳號", inp("username","","text",'required autocomplete="username" placeholder="例如：admin"'))+
       fld("密碼（至少 8 字元）", inp("password","","password",'required minlength="8" autocomplete="new-password"'))+
       fld("公司／單位名稱（選填，顯示於報表）", inp("company","","text",'placeholder="例如：○○營造有限公司"'))+
-      '<button class="btn" style="width:100%;justify-content:center;min-height:46px">建立管理員並開始使用</button></form>'+localNote+'</div></div>';
+      '<button class="btn" style="width:100%;justify-content:center;min-height:46px">建立管理員並開始使用</button></form>'+localNote+'<footer class="credit">介面設計方法：<a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a> — Damir Sokolovsky（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY 4.0</a>）</footer>'+'</div></div>';
     document.getElementById("setupForm").addEventListener("submit", async function(ev){
       ev.preventDefault(); var fd=new FormData(ev.target);
       var acc={id:uid(),username:String(fd.get("username")).trim(),name:String(fd.get("name")).trim(),
@@ -1084,7 +1185,7 @@ function renderAuth(){
     fld("帳號", inp("username","","text",'required autocomplete="username"'))+
     fld("密碼", inp("password","","password",'required autocomplete="current-password"'))+
     '<div id="loginErr" class="small" style="color:var(--danger);margin-bottom:8px"></div>'+
-    '<button class="btn" style="width:100%;justify-content:center;min-height:46px">登入</button></form>'+localNote+'</div></div>';
+    '<button class="btn" style="width:100%;justify-content:center;min-height:46px">登入</button></form>'+localNote+'<footer class="credit">介面設計方法：<a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a> — Damir Sokolovsky（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY 4.0</a>）</footer>'+'</div></div>';
   document.getElementById("loginForm").addEventListener("submit", async function(ev){
     ev.preventDefault(); var fd=new FormData(ev.target);
     var u=String(fd.get("username")).trim(), h=await hashPw(String(fd.get("password")));
@@ -1173,7 +1274,7 @@ function render(){
   }
   var views={overview:vOverview,cases:vCases,schedules:vSchedules,workers:vWorkers,photos:vPhotos,
     quotes:vQuotes,finance:vFinance,calc:vCalc,qc:vQC,pw:vPW,exports:vExports,ai:vAI,settings:vSettings};
-  document.getElementById("app").innerHTML = '<div class="shell">'+side+'<main class="main">'+subnav+(views[UI.view]||vOverview)()+'</main></div>'+bottom;
+  document.getElementById("app").innerHTML = '<div class="shell">'+side+'<main class="main">'+subnav+(views[UI.view]||vOverview)()+'<footer class="credit">介面設計方法：<a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a> — Damir Sokolovsky（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY 4.0</a>）</footer>'+'</main></div>'+bottom;
 }
 function openDrawer(title, bodyHTML){
   document.getElementById("modalRoot").innerHTML =
@@ -5807,8 +5908,8 @@ function exportHTML(withData){
 function downloadManifest(){
   download("manifest.json", JSON.stringify({
     name:"工程工地管理（公版）",short_name:"工地管理",start_url:".",scope:".",
-    display:"standalone",background_color:"#f4f1ea",theme_color:"#b45309",
-    icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23b45309'/%3E%3Cpath d='M20 78 L50 25 L80 78 Z' fill='none' stroke='white' stroke-width='8'/%3E%3C/svg%3E",sizes:"any",type:"image/svg+xml",purpose:"any"}]
+    display:"standalone",background_color:"#f2f5f7",theme_color:"#0f2f47",
+    icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230f2f47'/%3E%3Cpath d='M20 78 L50 25 L80 78 Z' fill='none' stroke='white' stroke-width='8'/%3E%3C/svg%3E",sizes:"any",type:"image/svg+xml",purpose:"any"}]
   },null,2),"application/json");
 }
 function downloadSW(){
