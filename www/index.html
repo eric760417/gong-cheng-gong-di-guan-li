@@ -350,7 +350,7 @@ var SEED_SERVICES = [
  ["衛浴設備","套",38000],["廚具安裝","式",95000],["清潔細清","坪",600]
 ].map(function(s){ return {id:uid()+Math.random(),name:s[0],unit:s[1],price:s[2]}; });
 
-var APP_VERSION = "v1.6.0（藍圖與告示牌）";
+var APP_VERSION = "v1.7.0（併入專案報告）";
 var DISCIPLINES = ["土建","消防","機電","職安衛"];
 var DISC_FILTERS = ["全部","土建","消防","機電","職安衛","未分類"];
 /* 預載自檢範本：土建10／消防9／機電10／職安衛13，與主空間一致。
@@ -713,6 +713,11 @@ function migrateDB(d){
     if(!Array.isArray(d.pw[k])) d.pw[k]=[];
   });
   if(!d.flow||typeof d.flow!=="object") d.flow={};
+  if(!d.pm||typeof d.pm!=="object") d.pm={};
+  ["workItems","milestones","issues","documents","meetings","delayNotes","contacts"].forEach(function(k){
+    if(!Array.isArray(d.pm[k])) d.pm[k]=[];
+    d.pm[k].forEach(function(r){ if(r&&r.caseId==null) r.caseId=""; });
+  });
   if(!d.settings||typeof d.settings!=="object") d.settings={company:"",apiProvider:"openai",apiKey:"",apiModel:""};
   if(d.settings.apiKey==null) d.settings.apiKey="";
   if(!Array.isArray(d.checkTemplates)) d.checkTemplates=seedCheckTemplates();
@@ -722,7 +727,7 @@ function migrateDB(d){
     t.items=t.items.map(function(i){return {timing:i.timing||"",item:i.item||i.name||"",
       standard:i.standard||"",hazard:i.hazard||"",controlMeasure:i.controlMeasure||""};});
   });
-  d.backupVersion=4;
+  d.backupVersion=5;
   d.cases.forEach(function(c){
     if(c.budget==null) c.budget="";
     if(c.durationType!=="工作天") c.durationType="日曆天";
@@ -730,6 +735,11 @@ function migrateDB(d){
     c.extensionDays=Math.max(0,Number(c.extensionDays)||0);
     c.exemptDays=Math.max(0,Number(c.exemptDays)||0);
     if(c.siteManager==null) c.siteManager="";
+    if(c.code==null) c.code="";
+    if(c.manager==null) c.manager="";
+    if(c.actualEndDate==null) c.actualEndDate="";
+    if(c.hideAmountForViewer==null) c.hideAmountForViewer=true;
+    if(c.performanceNote==null) c.performanceNote="";
     if(!c.workType){
       var hasPw=["signboard","qcStaff","qcPlan","progress","deduction","supPlan","supStaff","review","spot","supDaily","qualityAudit"]
         .some(function(k){return d.pw[k].some(function(r){return r.caseId===c.id;});});
@@ -980,9 +990,10 @@ var DEDUCT_CATALOG = [
 ];
 
 function blankDB(){
-  return migrateDB({v:1,backupVersion:4,cases:[],schedules:[],workers:[],photos:[],quotes:[],finance:[],daily:[],checks:[],defects:[],
+  return migrateDB({v:1,backupVersion:5,cases:[],schedules:[],workers:[],photos:[],quotes:[],finance:[],daily:[],checks:[],defects:[],
     plans:[],services:JSON.parse(JSON.stringify(SEED_SERVICES)),checkTemplates:seedCheckTemplates(),defectSeq:0,progressEntries:[],materials:[],
     pw:{signboard:[],qcStaff:[],qcPlan:[],progress:[],deduction:[],supPlan:[],supStaff:[],review:[],spot:[],supDaily:[],qualityAudit:[]},flow:{},
+    pm:{workItems:[],milestones:[],issues:[],documents:[],meetings:[],delayNotes:[],contacts:[]},
     accounts:[],session:null,settings:{company:"",apiProvider:"openai",apiKey:"",apiModel:""}});
 }
 var DB = loadDB();
@@ -997,9 +1008,11 @@ function loadDB(){
 /* 依更新時間合併備份：save 時比對快照，只替有變動的紀錄蓋 updatedAt */
 var COLLS=["cases","schedules","workers","photos","quotes","finance","daily","checks","defects","plans","services","accounts","checkTemplates","progressEntries","materials"];
 var PW_COLLS=["signboard","qcStaff","qcPlan","progress","deduction","supPlan","supStaff","review","spot","supDaily","qualityAudit"];
+var PM_COLLS=["workItems","milestones","issues","documents","meetings","delayNotes","contacts"];
 function collLists(db){
   var out=COLLS.map(function(k){return db[k]||[];});
   PW_COLLS.forEach(function(k){ out.push((db.pw&&db.pw[k])||[]); });
+  PM_COLLS.forEach(function(k){ out.push((db.pm&&db.pm[k])||[]); });
   return out;
 }
 function recordKey(r){ var c=Object.assign({},r); delete c.updatedAt; return JSON.stringify(c); }
@@ -1077,7 +1090,7 @@ async function hashPw(pw){
 /* ---- UI 狀態 ---- */
 var UI = {view:"overview",qcTop:"overview",qcTab:"daily",supTab:"plan",pwTab:"flow",pwCase:"",caseQ:"",schedFilter:"all",photoCat:"all",checkDisc:"全部",checkCase:"",tierAmount:"",flowOverride:"",
   calc:{},quoteDraft:null,deductDraft:null,signDraft:null,aiOut:"",aiTpl:"progress",planOpen:"",
-  dailyCase:"",dailyMonth:today().slice(0,7),dailyCheckOpen:"",caseStatus:"全部",caseSort:"endDate",printZoom:100};
+  pmCase:"",pmTab:"overview",dailyCase:"",dailyMonth:today().slice(0,7),dailyCheckOpen:"",caseStatus:"全部",caseSort:"endDate",printZoom:100};
 var formHandler = null, sureHandler = null;
 function toast(msg){
   var t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t);
@@ -1108,7 +1121,9 @@ function askSure(msg, fn){
 function doSure(){ var f=sureHandler; closeModal(); if(f) f(); }
 function delItem(coll, id, label){
   askSure("確定要刪除「"+label+"」？此動作無法復原。", function(){
-    DB[coll] = DB[coll].filter(function(x){return x.id!==id;}); save(); render(); toast("已刪除");
+    DB[coll] = DB[coll].filter(function(x){return x.id!==id;});
+    if(coll==="cases"&&DB.pm) PM_COLLS.forEach(function(k){ DB.pm[k]=DB.pm[k].filter(function(x){return x.caseId!==id;}); });
+    save(); render(); toast("已刪除");
   });
 }
 function fld(label, inner){ return '<label class="f"><span>'+esc(label)+'</span>'+inner+'</label>'; }
@@ -1198,7 +1213,7 @@ function logout(){ clearDailyDraftStore(); DAILY_DRAFT=null; DB.session=null; sa
 
 /* ================= 主框架 ================= */
 var NAV = [
- ["overview","總覽","▦"],["cases","案件列表","▤"],["workers","師傅名冊","⚒"],
+ ["overview","總覽","▦"],["cases","案件列表","▤"],["pmreport","專案報告","▥"],["workers","師傅名冊","⚒"],
  ["quotes","報價單","$"],["finance","收支管理","⇄"],["schedules","派工排程","◷"],
  ["photos","施工照片","▣"],["qc","品管監造中心","✓"],["exports","匯出中心","⇩"],
  ["calc","施工計算","∑"],["ai","AI 草稿助理","✎"],["settings","設定與帳號","⚙"]
@@ -1206,7 +1221,7 @@ var NAV = [
 /* 主導覽收斂 5 入口，次功能歸次分頁（權限與原 NAV 相同） */
 var SECTIONS = [
  {key:"home",label:"總覽",icon:"▦",subs:["overview"]},
- {key:"projects",label:"案件",icon:"▤",subs:["cases","workers","quotes","finance"]},
+ {key:"projects",label:"案件",icon:"▤",subs:["cases","pmreport","workers","quotes","finance"]},
  {key:"site",label:"現場",icon:"⚒",subs:["schedules","photos"]},
  {key:"qc",label:"品管監造",icon:"✓",subs:["qc"]},
  {key:"manage",label:"匯出管理",icon:"⇪",subs:["exports","calc","ai","settings"]}
@@ -1272,7 +1287,7 @@ function render(){
       (activeSec==="manage"?'<button type="button" onclick="go(\'settings\')">備份與還原</button>':"")+
       '</div>';
   }
-  var views={overview:vOverview,cases:vCases,schedules:vSchedules,workers:vWorkers,photos:vPhotos,
+  var views={overview:vOverview,cases:vCases,pmreport:vPmReport,schedules:vSchedules,workers:vWorkers,photos:vPhotos,
     quotes:vQuotes,finance:vFinance,calc:vCalc,qc:vQC,pw:vPW,exports:vExports,ai:vAI,settings:vSettings};
   document.getElementById("app").innerHTML = '<div class="shell">'+side+'<main class="main">'+subnav+(views[UI.view]||vOverview)()+'<footer class="credit">介面設計方法：<a href="https://github.com/heydamir/unslop" target="_blank" rel="noopener">unslop</a> — Damir Sokolovsky（<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant" target="_blank" rel="noopener">CC BY 4.0</a>）</footer>'+'</main></div>'+bottom;
 }
@@ -1619,7 +1634,7 @@ function vCases(){
 }
 function editCase(id){
   var c=DB.cases.find(function(x){return x.id===id;})||{name:"",workType:"一般工程",client:"",address:"",amount:"",budget:"",contractor:"",supervisor:"",startDate:today(),endDate:"",status:"待開工",progress:0,notes:"",
-    durationType:"日曆天",approvedDays:"",extensionDays:"",exemptDays:"",siteManager:""};
+    durationType:"日曆天",approvedDays:"",extensionDays:"",exemptDays:"",siteManager:"",code:"",manager:"",actualEndDate:"",hideAmountForViewer:true,performanceNote:""};
   openForm(id?"編輯案件":"新增案件",
     fld("案件名稱 *",inp("name",c.name,"text","required"))+
     fld("工程類型 *（公共工程套用監造／品管法規必填）",sel("workType",["一般工程","公共工程"],c.workType||"一般工程"))+
@@ -1641,6 +1656,12 @@ function editCase(id){
     fld("展延工期（天）",inp("extensionDays",c.extensionDays||"","number",'min="0" step="1"'))+
     fld("免計工期（天）",inp("exemptDays",c.exemptDays||"","number",'min="0" step="1"'))+'</div>'+
     '<span class="small muted">工作天計週一至週五；國定假日或核准免計日請填免計工期調整累計。</span></div>'+
+    '<div class="notice blue"><b>專案報告欄位</b>（案件 › 專案報告共用）'+
+    '<div class="frow" style="margin-top:10px">'+fld("工程編號",inp("code",c.code||""))+
+    fld("專案經理／負責人",inp("manager",c.manager||""))+'</div>'+
+    '<div class="frow">'+fld("實際完工日",inp("actualEndDate",c.actualEndDate||"","date"))+
+    '<label class="checkline" style="align-self:end;padding-bottom:10px"><input type="checkbox" name="hideAmountForViewer" value="1" '+(c.hideAmountForViewer!==false?"checked":"")+'><span>業主唯讀帳號不顯示契約金額</span></label></div>'+
+    fld("履約備註",'<textarea name="performanceNote">'+esc(c.performanceNote||"")+'</textarea>')+'</div>'+
     fld("備註",'<textarea name="notes">'+esc(c.notes)+'</textarea>'),
     function(o){
       o.amount=Number(o.amount)||0; o.budget=Number(o.budget)||0;
@@ -1648,12 +1669,14 @@ function editCase(id){
       o.approvedDays=Number(o.approvedDays)||0;
       o.extensionDays=Number(o.extensionDays)||0;
       o.exemptDays=Number(o.exemptDays)||0;
+      o.hideAmountForViewer=!!o.hideAmountForViewer;
       var missing=[];
       if(o.approvedDays<0) missing.push("核定工期（不可為負數）");
       if(o.extensionDays<0) missing.push("展延工期（不可為負數）");
       if(o.exemptDays<0) missing.push("免計工期（不可為負數）");
       if(!o.name.trim()) missing.push("案件名稱");
       optDateField(o,"startDate","開工日",missing);
+      optDateField(o,"actualEndDate","實際完工日",missing);
       optDateField(o,"endDate","預計完工日",missing);
       dateOrderField(o,"startDate","endDate","開工日","預計完工日",missing);
       if(o.workType==="公共工程"){
@@ -1695,6 +1718,394 @@ function caseReport(id){
       return "<p>"+esc(x.date)+" "+esc(x.discipline||"未分類")+"・"+esc(x.templateName||x.type)+"（"+dv.state+"，完成率 "+dv.pct+"%）</p>";}).join("")||"<p>無</p>")+
     "<h3>缺失（"+defs.length+"）</h3>"+(defs.map(function(d){return "<p>"+esc(d.title)+"（"+esc(d.status)+"，期限 "+esc(d.due||"—")+"）</p>";}).join("")||"<p>無</p>")+
     "<h3>施工照片（"+photos.length+"）</h3>"+photos.map(function(p){return '<p><img src="'+safeImg(p.img)+'" style="max-width:320px"><br>'+esc(p.date)+" "+esc(p.category)+" "+esc(p.caption)+"</p>";}).join(""));
+}
+
+
+/* ================= 專案報告（v1.7.0 併入原「工程專案管理報告」） =================
+   與派工、照片、施工日誌、品管監造共用同一批案件；送審沿用品管監造中心
+   「送審審查紀錄」，不另設送審分頁。資料存本機 DB.pm，納入 JSON 備份 v5。 */
+function pmList(coll,caseId){ return (DB.pm[coll]||[]).filter(function(r){return r.caseId===caseId;}); }
+function pmIsViewer(){ var m=me(); return m&&m.role==="viewer"; }
+function pmCanManage(){ return canManage(); }
+function pmDateMs(d){ var t=Date.parse(d); return isNaN(t)?null:t; }
+function pmFmt(n){ return (Math.round((Number(n)||0)*10)/10).toString(); }
+function pmItems(caseId){
+  return pmList("workItems",caseId).slice().sort(function(a,b){
+    return (Number(a.sortOrder)||0)-(Number(b.sortOrder)||0)||String(a.plannedStart||"").localeCompare(String(b.plannedStart||""))||String(a.code||"").localeCompare(String(b.code||""));
+  });
+}
+function pmWeightTotal(caseId){ return pmItems(caseId).reduce(function(t,i){return t+(Number(i.weight)||0);},0); }
+function pmActual(caseId){
+  var items=pmItems(caseId),tw=pmWeightTotal(caseId);
+  if(!items.length) return null;
+  if(tw>0) return items.reduce(function(t,i){return t+(Number(i.weight)||0)*Math.max(0,Math.min(100,Number(i.progress)||0));},0)/tw;
+  return items.reduce(function(t,i){return t+Math.max(0,Math.min(100,Number(i.progress)||0));},0)/items.length;
+}
+function pmPlannedAt(caseId,dateStr){
+  var items=pmItems(caseId); if(!items.length) return null;
+  var at=pmDateMs(dateStr||today()); if(at==null) at=Date.now();
+  var tw=pmWeightTotal(caseId),sum=0,wsum=0;
+  items.forEach(function(i){
+    var w=tw>0?(Number(i.weight)||0):1, st=pmDateMs(i.plannedStart), en=pmDateMs(i.plannedEnd), pr=0;
+    if(st!=null&&en!=null&&en>st) pr=Math.max(0,Math.min(1,(at-st)/(en-st)));
+    else if(en!=null) pr=at>=en?1:0;
+    else if(st!=null) pr=at>=st?1:0;
+    sum+=w*pr*100; wsum+=w;
+  });
+  return wsum?sum/wsum:0;
+}
+function pmHealth(c){
+  var a=pmActual(c.id);
+  if(["已完工","已完成","已結案"].indexOf(c.status)>=0) return {label:"已完工",cls:"green",actual:a,planned:pmPlannedAt(c.id),dev:null};
+  if(a==null) return {label:"未建 WBS",cls:"gray",actual:null,planned:null,dev:null};
+  var pl=pmPlannedAt(c.id),dev=a-pl;
+  var label=dev<-10?"嚴重落後":dev<-2?"落後":dev>2?"超前":"符合進度";
+  return {label:label,cls:dev<-10?"red":dev<-2?"amber":dev>2?"blue":"green",actual:a,planned:pl,dev:dev};
+}
+function pmOpenIssues(caseId){ return pmList("issues",caseId).filter(function(i){return i.status!=="已結案";}); }
+function pmOverdueIssues(caseId){ return pmOpenIssues(caseId).filter(function(i){return i.due&&i.due<today();}); }
+function pmMilestoneState(m){ return m.actualDate?"已達成":(m.plannedDate&&m.plannedDate<today()?"逾期":"待達成"); }
+function pmSetCase(id){ UI.pmCase=id; render(); }
+function pmSetTab(t){ UI.pmTab=t; render(); }
+function pmCurrentCase(){
+  var cases=visibleCases();
+  var c=cases.find(function(x){return x.id===UI.pmCase;})||cases[0]||null;
+  if(c) UI.pmCase=c.id;
+  return c;
+}
+function pmBar(actual,planned){
+  return '<div class="bar" style="position:relative"><i style="width:'+Math.max(0,Math.min(100,actual||0))+'%"></i>'+
+    (planned!=null?'<span style="position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--danger);left:'+Math.max(0,Math.min(100,planned))+'%" title="預定 '+pmFmt(planned)+'%"></span>':"")+'</div>';
+}
+function vPmReport(){
+  var cases=visibleCases(), c=pmCurrentCase();
+  var h=pageHead("專案報告（WBS・S曲線・里程碑）","原「工程專案管理報告」已併入，與派工、照片、施工日誌、品管監造共用同一批案件；送審沿用品管監造中心的「送審審查紀錄」",
+    c?'<button class="btn" onclick="pmPrintReport()">業主進度報告（A4）</button><button class="btn ghost" onclick="pmDownloadCsv()">下載 CSV</button>':"");
+  if(!cases.length){
+    return h+'<div class="card"><h2>尚無可看案件</h2><p class="small muted">先到「案件列表」建立案件，再回來建立 WBS 工項、里程碑與問題追蹤。師傅只看指派案件、業主只看指定案件。</p>'+
+      (pmCanManage()?'<button class="btn" onclick="editCase()">＋ 新增案件</button>':"")+'</div>';
+  }
+  /* 多案件組合總覽 */
+  h+='<div class="grid g2">'+cases.map(function(x){
+    var hh=pmHealth(x), oi=pmOpenIssues(x.id), od=pmOverdueIssues(x.id);
+    var ms=pmList("milestones",x.id).slice().sort(function(a,b){return String(a.plannedDate||"9999").localeCompare(String(b.plannedDate||"9999"));});
+    var msOver=ms.filter(function(m){return pmMilestoneState(m)==="逾期";}).length;
+    var next=ms.find(function(m){return !m.actualDate;});
+    return '<div class="card" style="margin:0;cursor:pointer'+(c&&x.id===c.id?';outline:2px solid var(--accent)':"")+'" onclick="pmSetCase(\''+x.id+'\')">'+
+      '<div class="row between"><span class="title" style="font-weight:800">'+esc((x.code?x.code+"・":"")+x.name)+'</span><span class="tag '+hh.cls+'">'+hh.label+'</span></div>'+
+      '<div class="small muted">'+esc(x.status||"")+(hh.actual!=null?'・實際 '+pmFmt(hh.actual)+'%／預定 '+pmFmt(hh.planned)+'%（偏差 '+(hh.dev>=0?"+":"")+pmFmt(hh.dev)+'%）':"・尚未建立 WBS")+'</div>'+
+      (hh.actual!=null?pmBar(hh.actual,hh.planned):"")+
+      '<div class="small">未結問題 '+oi.length+'（逾期 '+od.length+'）・里程碑逾期 '+msOver+(next?'・下個里程碑：'+esc(next.name)+'（'+esc(next.plannedDate||"未定")+'）':"")+'</div></div>';
+  }).join("")+'</div>';
+  h+='<div class="card" style="margin-top:14px"><div class="frow">'+
+    fld("目前案件",'<select onchange="pmSetCase(this.value)">'+cases.map(function(x){
+      return '<option value="'+x.id+'"'+(c&&x.id===c.id?" selected":"")+'>'+esc((x.code?x.code+"・":"")+x.name)+'</option>';}).join("")+'</select>')+
+    '<div class="small muted" style="align-self:end;padding-bottom:10px">'+(pmIsViewer()?"業主唯讀：只看指定案件進度，文件／會議決議／聯絡人不顯示"+(c&&c.hideAmountForViewer!==false?"，契約金額已隱藏":""):"")+'</div></div></div>';
+  if(!c) return h;
+  var tabs=[["overview","總覽"],["workItems","WBS 工項"],["milestones","里程碑"],["issues","問題追蹤"]];
+  if(!pmIsViewer()) tabs.push(["documents","文件"],["meetings","會議決議"]);
+  tabs.push(["delayNotes","落後對策"]);
+  if(!pmIsViewer()) tabs.push(["contacts","聯絡人"]);
+  if(!tabs.some(function(t){return t[0]===UI.pmTab;})) UI.pmTab="overview";
+  h+='<div class="subnav" role="tablist" aria-label="專案報告分頁">'+tabs.map(function(t){
+    return '<button type="button" role="tab" aria-selected="'+(UI.pmTab===t[0])+'" class="'+(UI.pmTab===t[0]?"on":"")+'" onclick="pmSetTab(\''+t[0]+'\')">'+t[1]+'</button>';
+  }).join("")+'</div>';
+  if(UI.pmTab==="overview") h+=pmOverview(c);
+  else h+=pmTabList(c,UI.pmTab);
+  return h;
+}
+function pmOverview(c){
+  var hh=pmHealth(c), items=pmItems(c.id);
+  var h='<div class="grid g4">'+
+    '<div class="kpi"><div class="n">'+(hh.actual!=null?pmFmt(hh.actual)+"%":"—")+'</div><div class="t">實際進度（WBS 加權）</div></div>'+
+    '<div class="kpi"><div class="n">'+(hh.planned!=null?pmFmt(hh.planned)+"%":"—")+'</div><div class="t">預定進度（今日）</div></div>'+
+    '<div class="kpi'+(hh.dev!=null&&hh.dev<-2?" alert":"")+'"><div class="n">'+(hh.dev!=null?(hh.dev>=0?"+":"")+pmFmt(hh.dev)+"%":"—")+'</div><div class="t">偏差</div></div>'+
+    '<div class="kpi"><div class="n" style="font-size:20px;padding-top:5px"><span class="tag '+hh.cls+'">'+hh.label+'</span></div><div class="t">健康狀態</div></div></div>';
+  if(c.manager||c.actualEndDate||c.performanceNote)
+    h+='<div class="card" style="margin-top:14px"><div class="small">'+
+      (c.manager?'專案經理／負責人：'+esc(c.manager)+'　':"")+(c.actualEndDate?'實際完工日：'+esc(c.actualEndDate)+'　':"")+
+      (c.performanceNote?'<br>履約備註：'+esc(c.performanceNote):"")+'</div></div>';
+  h+='<div class="card"><h2>S 曲線</h2>'+pmSCurve(c)+
+    '<p class="small muted">預定線依 WBS 工項日期與權重推算；實際線含施工日誌實際進度點與今日 WBS 加權；紅虛線為今日。</p></div>';
+  h+='<div class="card"><h2>甘特圖</h2>'+pmGantt(c)+'</div>';
+  var ms=pmList("milestones",c.id).slice().sort(function(a,b){return String(a.plannedDate||"9999").localeCompare(String(b.plannedDate||"9999"));}).slice(0,8);
+  h+='<div class="card"><h2>里程碑摘要</h2>'+(ms.length?ms.map(function(m){
+    var st=pmMilestoneState(m);
+    return '<div class="item'+(st==="逾期"?" overdue":"")+'"><div class="row between"><span class="title">'+esc(m.name)+'</span><span class="tag '+(st==="已達成"?"green":st==="逾期"?"red":"gray")+'">'+st+'</span></div>'+
+      '<div class="small muted">預定 '+esc(m.plannedDate||"—")+(m.actualDate?'・實際 '+esc(m.actualDate):"")+(m.note?'・'+esc(m.note):"")+'</div></div>';
+  }).join(""):'<p class="small muted">尚未建立里程碑。</p>')+'</div>';
+  var oi=pmOpenIssues(c.id), od=pmOverdueIssues(c.id);
+  var delays=pmList("delayNotes",c.id).filter(function(d){return d.status!=="已完成";});
+  var extra="";
+  if(!pmIsViewer()){
+    var soon=pmList("documents",c.id).filter(function(d){return d.expiry&&d.expiry<=addDays(today(),30);}).length;
+    var meetPending=pmList("meetings",c.id).filter(function(m){return m.decisionStatus&&m.decisionStatus!=="已完成";}).length;
+    extra='・文件 30 天內到期／已到期 '+soon+'・會議決議待執行 '+meetPending;
+  }
+  h+='<div class="card"><h2>未結問題與提醒</h2><p class="small">未結問題 '+oi.length+'（逾期 '+od.length+'）・處理中落後對策 '+delays.length+extra+'</p>'+
+    (oi.slice(0,8).map(function(i){
+      return '<div class="item'+(i.due&&i.due<today()?" overdue":"")+'"><div class="row between"><span class="title">'+esc(i.title)+'</span>'+statusTag(i.status||"待處理")+'</div>'+
+        '<div class="small muted">'+esc(i.type||"")+'・負責人 '+esc(i.owner||"—")+'・期限 '+esc(i.due||"—")+'・優先序 '+esc(i.priority||"中")+'</div></div>';
+    }).join("")||'<p class="small muted">目前沒有未結問題。</p>')+'</div>';
+  if(!items.length&&pmCanManage())
+    h+='<div class="card"><p class="small">尚未建立 WBS 工項，S 曲線與加權進度無法計算。</p><button class="btn" onclick="pmSetTab(\'workItems\')">前往建立 WBS</button></div>';
+  return h;
+}
+function pmRange(c){
+  var dates=[c.startDate,c.endDate,today()];
+  pmItems(c.id).forEach(function(i){dates.push(i.plannedStart,i.plannedEnd);});
+  var ms=dates.map(pmDateMs).filter(function(x){return x!=null;});
+  if(!ms.length){var n=Date.now();return [n-30*864e5,n+30*864e5];}
+  var lo=Math.min.apply(null,ms),hi=Math.max.apply(null,ms);
+  if(hi<=lo) hi=lo+30*864e5;
+  return [lo,hi];
+}
+function pmSCurve(c){
+  if(!pmItems(c.id).length) return '<p class="small muted">尚未建立 WBS 工項。</p>';
+  var r=pmRange(c),lo=r[0],hi=r[1],W=720,H=240,L=42,R=14,T=14,B=30;
+  var X=function(t){return L+(t-lo)/(hi-lo)*(W-L-R);}, Y=function(v){return T+(100-Math.max(0,Math.min(100,v)))/100*(H-T-B);};
+  var planned=[],steps=40,i,t;
+  for(i=0;i<=steps;i++){t=lo+(hi-lo)*i/steps;planned.push(X(t).toFixed(1)+","+Y(pmPlannedAt(c.id,new Date(t).toISOString().slice(0,10))).toFixed(1));}
+  var pts=DB.daily.filter(function(d){return d.caseId===c.id&&d.actualProgress!=null&&pmDateMs(d.date)!=null;})
+    .sort(function(a,b){return a.date<b.date?-1:1;})
+    .map(function(d){return [pmDateMs(d.date),Number(d.actualProgress)||0];});
+  var act=pmActual(c.id);
+  if(act!=null) pts.push([Date.now(),act]);
+  pts.sort(function(a,b){return a[0]-b[0];});
+  var actual=pts.map(function(p){return X(Math.max(lo,Math.min(hi,p[0]))).toFixed(1)+","+Y(p[1]).toFixed(1);}).join(" ");
+  var grid=[0,25,50,75,100].map(function(v){
+    return '<line x1="'+L+'" y1="'+Y(v)+'" x2="'+(W-R)+'" y2="'+Y(v)+'" stroke="currentColor" opacity=".15"/><text x="4" y="'+(Y(v)+4)+'" font-size="11" fill="currentColor" opacity=".65">'+v+'%</text>';
+  }).join("");
+  var todayX=X(Math.max(lo,Math.min(hi,Date.now())));
+  return '<div style="overflow-x:auto"><svg viewBox="0 0 '+W+' '+H+'" style="width:100%;min-width:520px;height:auto" role="img" aria-label="S 曲線">'+grid+
+    '<polyline points="'+planned.join(" ")+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 4"/>'+
+    (actual?'<polyline points="'+actual+'" fill="none" stroke="var(--accent2)" stroke-width="2.5"/>':"")+
+    '<line x1="'+todayX+'" y1="'+T+'" x2="'+todayX+'" y2="'+(H-B)+'" stroke="var(--danger)" stroke-dasharray="4 4"/>'+
+    '<text x="'+L+'" y="'+(H-8)+'" font-size="11" fill="currentColor" opacity=".65">'+new Date(lo).toISOString().slice(0,10)+'</text>'+
+    '<text x="'+(W-R-78)+'" y="'+(H-8)+'" font-size="11" fill="currentColor" opacity=".65">'+new Date(hi).toISOString().slice(0,10)+'</text></svg></div>'+
+    '<div class="small"><span style="color:var(--accent)">- - 預定</span>　<span style="color:var(--accent2)">— 實際</span>　<span style="color:var(--danger)">- - 今日</span></div>';
+}
+function pmGantt(c){
+  var items=pmItems(c.id);
+  if(!items.length) return '<p class="small muted">尚未建立 WBS 工項。</p>';
+  var r=pmRange(c),lo=r[0],hi=r[1];
+  var pct=function(t){return Math.max(0,Math.min(100,(t-lo)/(hi-lo)*100));};
+  var todayPct=pct(Date.now());
+  return '<div style="position:relative">'+items.map(function(i){
+    var st=pmDateMs(i.plannedStart),en=pmDateMs(i.plannedEnd);
+    var left=st!=null?pct(st):0, width=(st!=null&&en!=null)?Math.max(1.5,pct(en)-pct(st)):100-left;
+    var overdue=en!=null&&en<Date.now()&&(Number(i.progress)||0)<100;
+    return '<div style="display:grid;grid-template-columns:minmax(110px,190px) 1fr;gap:10px;align-items:center;margin:7px 0">'+
+      '<div class="small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(i.name)+'">'+esc((i.code?i.code+" ":"")+i.name)+'</div>'+
+      '<div style="position:relative;height:18px;background:var(--panel2);border-radius:5px">'+
+      '<div style="position:absolute;left:'+left+'%;width:'+width+'%;top:2px;bottom:2px;border-radius:4px;background:'+(overdue?"var(--danger)":"var(--chip)")+';border:1px solid var(--line);overflow:hidden">'+
+      '<div style="height:100%;width:'+Math.max(0,Math.min(100,Number(i.progress)||0))+'%;background:var(--accent2)"></div></div>'+
+      '<div style="position:absolute;left:'+todayPct+'%;top:-2px;bottom:-2px;width:2px;background:var(--danger)"></div></div></div>';
+  }).join("")+'<p class="small muted">紅線為今日；逾期未完成工項以紅色底標示，完成部分為綠色。</p></div>';
+}
+var PM_TABS={
+  workItems:{title:"WBS 工項",add:"＋ 新增工項"},
+  milestones:{title:"里程碑",add:"＋ 新增里程碑"},
+  issues:{title:"問題追蹤",add:"＋ 新增問題"},
+  documents:{title:"文件",add:"＋ 登錄文件"},
+  meetings:{title:"會議決議",add:"＋ 新增會議"},
+  delayNotes:{title:"落後對策",add:"＋ 新增對策"},
+  contacts:{title:"聯絡人",add:"＋ 新增聯絡人"}
+};
+function pmCanAdd(coll){
+  if(pmCanManage()) return true;
+  return coll==="issues"&&me()&&me().role==="worker";
+}
+function pmCanEditRec(coll,r){
+  if(pmCanManage()) return true;
+  return coll==="issues"&&me()&&me().role==="worker"&&r.createdBy===me().id;
+}
+function pmTabList(c,coll){
+  var meta=PM_TABS[coll];
+  var rows=coll==="workItems"?pmItems(c.id):pmList(coll,c.id).slice();
+  if(coll==="milestones") rows.sort(function(a,b){return String(a.plannedDate||"9999").localeCompare(String(b.plannedDate||"9999"));});
+  if(coll==="issues") rows.sort(function(a,b){return (a.status==="已結案"?1:0)-(b.status==="已結案"?1:0)||String(a.due||"9999").localeCompare(String(b.due||"9999"));});
+  var h='<div class="card"><div class="row between"><h2>'+meta.title+'（'+rows.length+'）</h2>'+
+    (pmCanAdd(coll)?'<button class="btn sm" onclick="pmEdit(\''+coll+'\')">'+meta.add+'</button>':"")+'</div>';
+  if(coll==="workItems"){
+    var tw=pmWeightTotal(c.id);
+    h+='<p class="small '+(Math.abs(tw-100)>0.01&&rows.length?"":"muted")+'">權重合計 '+pmFmt(tw)+'%'+(rows.length&&Math.abs(tw-100)>0.01?'（提醒：合計不是 100%，加權進度以合計為分母換算）':"")+'</p>';
+  }
+  if(!rows.length) return h+'<p class="small muted">尚未建立'+meta.title+'。</p></div>';
+  h+=rows.map(function(r){return pmRow(c,coll,r);}).join("")+'</div>';
+  return h;
+}
+function pmRow(c,coll,r){
+  var title="",sub="",tag="",over=false;
+  if(coll==="workItems"){
+    var planned=pmPlannedAt(c.id,today())!=null?null:null;
+    var st=pmDateMs(r.plannedStart),en=pmDateMs(r.plannedEnd),pr=0;
+    if(st!=null&&en!=null&&en>st) pr=Math.max(0,Math.min(100,(Date.now()-st)/(en-st)*100));
+    else if(en!=null) pr=Date.now()>=en?100:0;
+    title=(r.code?r.code+"・":"")+r.name;
+    sub='權重 '+pmFmt(r.weight)+'%・預定 '+esc(r.plannedStart||"—")+'～'+esc(r.plannedEnd||"—")+(r.qtyNote?'・數量 '+esc(r.qtyNote):"")+'・預定進度 '+pmFmt(pr)+'%';
+    tag='<span class="tag '+((Number(r.progress)||0)>=100?"green":en!=null&&en<Date.now()?"red":"blue")+'">'+pmFmt(r.progress)+'%</span>';
+    over=en!=null&&en<Date.now()&&(Number(r.progress)||0)<100;
+    return '<div class="item'+(over?" overdue":"")+'"><div class="row between"><span class="title">'+esc(title)+'</span>'+tag+'</div>'+
+      '<div class="small muted">'+sub+'</div>'+pmBar(Number(r.progress)||0,pr)+pmRowBtns(coll,r)+'</div>';
+  }
+  if(coll==="milestones"){title=r.name;var s=pmMilestoneState(r);over=s==="逾期";
+    tag='<span class="tag '+(s==="已達成"?"green":s==="逾期"?"red":"gray")+'">'+s+'</span>';
+    sub='預定 '+esc(r.plannedDate||"—")+(r.actualDate?'・實際 '+esc(r.actualDate):"")+(r.note?'・'+esc(r.note):"");}
+  else if(coll==="issues"){title=r.title;over=r.status!=="已結案"&&r.due&&r.due<today();
+    tag=statusTag(r.status||"待處理");
+    sub=esc(r.type||"")+'・負責人 '+esc(r.owner||"—")+'・期限 '+esc(r.due||"—")+'・優先序 '+esc(r.priority||"中")+(r.desc?'<br>'+esc(r.desc):"");}
+  else if(coll==="documents"){title=r.name;
+    var exp=r.expiry?(r.expiry<today()?"已到期":r.expiry<=addDays(today(),30)?"30 天內到期":"有效"):"";
+    over=exp==="已到期"; tag=exp?'<span class="tag '+(exp==="已到期"?"red":exp==="有效"?"green":"amber")+'">'+exp+'</span>':"";
+    sub=esc(r.category||"")+(r.version?'・版本 '+esc(r.version):"")+(r.docDate?'・文件日期 '+esc(r.docDate):"")+(r.expiry?'・到期 '+esc(r.expiry):"")+(r.note?'<br>'+esc(r.note):"")+
+      (r.fileData?'<br><a href="'+r.fileData+'" download="'+esc(r.fileName||"文件")+'">開啟檔案（'+esc(r.fileName||"附件")+'）</a>':"");}
+  else if(coll==="meetings"){title=r.name;tag=r.decisionStatus?statusTag(r.decisionStatus):"";
+    sub=esc(r.date||"—")+(r.attendees?'・出席 '+esc(r.attendees):"")+(r.minutes?'<br>紀錄：'+esc(r.minutes):"")+
+      (r.decision?'<br>決議：'+esc(r.decision):"")+(r.decisionOwner?'・負責人 '+esc(r.decisionOwner):"")+(r.decisionDue?'・期限 '+esc(r.decisionDue):"");}
+  else if(coll==="delayNotes"){title=r.reason;tag=statusTag(r.status||"處理中");
+    sub='對策：'+esc(r.countermeasure||"—")+'<br>'+esc(r.date||"—")+'・負責人 '+esc(r.owner||"—")+'・期限 '+esc(r.due||"—");}
+  else if(coll==="contacts"){title=r.name;
+    sub=esc(r.orgType||"")+(r.title?'・'+esc(r.title):"")+(r.phone?'・<a href="tel:'+esc(r.phone)+'">撥打電話 '+esc(r.phone)+'</a>':"")+(r.email?'・'+esc(r.email):"");}
+  return '<div class="item'+(over?" overdue":"")+'"><div class="row between"><span class="title">'+esc(title)+'</span>'+tag+'</div>'+
+    '<div class="small muted">'+sub+'</div>'+pmRowBtns(coll,r)+'</div>';
+}
+function pmRowBtns(coll,r){
+  if(!pmCanEditRec(coll,r)) return "";
+  return '<div class="row" style="margin-top:8px"><button class="btn ghost sm" onclick="pmEdit(\''+coll+'\',\''+r.id+'\')">編輯</button>'+
+    '<button class="btn danger sm" onclick="pmDelete(\''+coll+'\',\''+r.id+'\')">刪除</button></div>';
+}
+function pmDelete(coll,id){
+  var r=(DB.pm[coll]||[]).find(function(x){return x.id===id;});
+  if(!r||!pmCanEditRec(coll,r)){toast("沒有刪除權限");return;}
+  askSure("確定要刪除這筆"+PM_TABS[coll].title+"紀錄？此動作無法復原。",function(){
+    DB.pm[coll]=DB.pm[coll].filter(function(x){return x.id!==id;});
+    save();render();toast("已刪除");
+  });
+}
+function pmEdit(coll,id){
+  var c=pmCurrentCase(); if(!c) return;
+  var r=(DB.pm[coll]||[]).find(function(x){return x.id===id;})||{caseId:c.id};
+  if(id&&!pmCanEditRec(coll,r)){toast("沒有編輯權限");return;}
+  if(!id&&!pmCanAdd(coll)){toast("沒有新增權限");return;}
+  var fields="",title=(id?"編輯":"新增")+PM_TABS[coll].title;
+  if(coll==="workItems"){
+    fields='<div class="frow">'+fld("代碼",inp("code",r.code||""))+fld("名稱 *",inp("name",r.name||"","text","required"))+'</div>'+
+      '<div class="frow">'+fld("權重 %",inp("weight",r.weight==null?"":r.weight,"number",'min="0" step="0.1"'))+
+      fld("完成進度 %",inp("progress",r.progress==null?0:r.progress,"number",'min="0" max="100" step="0.1"'))+'</div>'+
+      fld("進度滑桿",'<input type="range" min="0" max="100" step="1" value="'+(Number(r.progress)||0)+'" oninput="this.form.progress.value=this.value">')+
+      '<div class="frow">'+fld("預定開始",inp("plannedStart",r.plannedStart||"","date"))+fld("預定完成",inp("plannedEnd",r.plannedEnd||"","date"))+'</div>'+
+      '<div class="frow">'+fld("數量說明",inp("qtyNote",r.qtyNote||""))+fld("排序",inp("sortOrder",r.sortOrder==null?"":r.sortOrder,"number",'step="1"'))+'</div>';
+  }else if(coll==="milestones"){
+    fields=fld("名稱 *",inp("name",r.name||"","text","required"))+
+      '<div class="frow">'+fld("預定達成日",inp("plannedDate",r.plannedDate||"","date"))+fld("實際達成日",inp("actualDate",r.actualDate||"","date"))+'</div>'+
+      fld("備註",'<textarea name="note">'+esc(r.note||"")+'</textarea>');
+  }else if(coll==="issues"){
+    fields='<div class="frow">'+fld("類型",sel("type",["圖說疑義","變更設計","材料","人力","機具","介面協調","業主指示","其他"],r.type||"其他"))+
+      fld("優先序",sel("priority",["高","中","低"],r.priority||"中"))+'</div>'+
+      fld("標題 *",inp("title",r.title||"","text","required"))+
+      fld("說明",'<textarea name="desc">'+esc(r.desc||"")+'</textarea>')+
+      '<div class="frow">'+fld("負責人",inp("owner",r.owner||""))+fld("期限",inp("due",r.due||"","date"))+'</div>'+
+      fld("狀態",sel("status",["待處理","處理中","待回覆","已結案"],r.status||"待處理"));
+  }else if(coll==="documents"){
+    fields='<div class="frow">'+fld("類別",sel("category",["合約","圖說","許可","保險","保固","公文","會議","其他"],r.category||"其他"))+
+      fld("版本",inp("version",r.version||""))+'</div>'+
+      fld("名稱 *",inp("name",r.name||"","text","required"))+
+      '<div class="frow">'+fld("文件日期",inp("docDate",r.docDate||"","date"))+fld("到期日",inp("expiry",r.expiry||"","date"))+'</div>'+
+      fld("備註",'<textarea name="note">'+esc(r.note||"")+'</textarea>')+
+      fld("上傳檔案（本機儲存，2MB 內；留空保留原檔）",'<input type="file" name="pmfile">')+
+      (r.fileName?'<p class="small muted">目前檔案：'+esc(r.fileName)+'</p>':"");
+  }else if(coll==="meetings"){
+    fields=fld("會議名稱 *",inp("name",r.name||"","text","required"))+
+      '<div class="frow">'+fld("日期",inp("date",r.date||today(),"date"))+fld("出席人員",inp("attendees",r.attendees||""))+'</div>'+
+      fld("會議紀錄",'<textarea name="minutes">'+esc(r.minutes||"")+'</textarea>')+
+      fld("決議事項",'<textarea name="decision">'+esc(r.decision||"")+'</textarea>')+
+      '<div class="frow">'+fld("決議負責人",inp("decisionOwner",r.decisionOwner||""))+fld("決議期限",inp("decisionDue",r.decisionDue||"","date"))+'</div>'+
+      fld("決議狀態",sel("decisionStatus",["待執行","已完成"],r.decisionStatus||"待執行"));
+  }else if(coll==="delayNotes"){
+    fields=fld("落後原因 *",'<textarea name="reason" required>'+esc(r.reason||"")+'</textarea>')+
+      fld("趕工／改善對策",'<textarea name="countermeasure">'+esc(r.countermeasure||"")+'</textarea>')+
+      '<div class="frow">'+fld("紀錄日期",inp("date",r.date||today(),"date"))+fld("負責人",inp("owner",r.owner||""))+'</div>'+
+      '<div class="frow">'+fld("對策期限",inp("due",r.due||"","date"))+fld("狀態",sel("status",["處理中","已完成"],r.status||"處理中"))+'</div>';
+  }else if(coll==="contacts"){
+    fields='<div class="frow">'+fld("單位別",sel("orgType",["施工廠商","業主","監造","其他"],r.orgType||"其他"))+
+      fld("職稱",inp("title",r.title||""))+'</div>'+
+      fld("姓名 *",inp("name",r.name||"","text","required"))+
+      '<div class="frow">'+fld("電話",inp("phone",r.phone||"","tel"))+fld("Email",inp("email",r.email||"","email"))+'</div>';
+  }
+  openForm(title,fields,function(o){
+    var file=o.pmfile; delete o.pmfile;
+    var finish=function(){
+      o.caseId=c.id;
+      if(coll==="workItems"){
+        o.weight=Math.max(0,Number(o.weight)||0);
+        o.progress=Math.max(0,Math.min(100,Number(o.progress)||0));
+        o.sortOrder=Number(o.sortOrder)||0;
+        if(o.plannedStart&&o.plannedEnd&&o.plannedEnd<o.plannedStart){toast("預定完成不可早於預定開始");return;}
+      }
+      if(id){Object.assign(r,o);}
+      else{o.id=uid();o.createdBy=me().id;DB.pm[coll].push(o);}
+      save();closeModal();render();toast(PM_TABS[coll].title+"已儲存");
+    };
+    if(coll==="documents"&&file&&file.size){
+      if(file.size>2*1024*1024){toast("檔案超過 2MB，本機版無法儲存，請改存雲端並在備註留連結");return;}
+      var rd=new FileReader();
+      rd.onload=function(){o.fileName=file.name;o.fileData=String(rd.result||"");finish();};
+      rd.onerror=function(){toast("檔案讀取失敗");};
+      rd.readAsDataURL(file);
+    }else finish();
+  });
+}
+function pmCsvCell(v){ return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'; }
+function pmDownloadCsv(){
+  var c=pmCurrentCase(); if(!c) return;
+  var hh=pmHealth(c),lines=[];
+  lines.push(["工程進度報告 CSV"]);
+  lines.push(["工程編號",c.code||"","工程名稱",c.name,"狀態",c.status||""]);
+  lines.push(["實際進度%",hh.actual!=null?pmFmt(hh.actual):"","預定進度%",hh.planned!=null?pmFmt(hh.planned):"","偏差%",hh.dev!=null?pmFmt(hh.dev):"","健康狀態",hh.label]);
+  lines.push([]);
+  lines.push(["WBS 工項","代碼","名稱","權重%","完成進度%","預定開始","預定完成","數量說明"]);
+  pmItems(c.id).forEach(function(i){lines.push(["",i.code||"",i.name,i.weight,i.progress,i.plannedStart||"",i.plannedEnd||"",i.qtyNote||""]);});
+  lines.push([]);
+  lines.push(["里程碑","名稱","預定日","實際達成日","狀態","備註"]);
+  pmList("milestones",c.id).forEach(function(m){lines.push(["",m.name,m.plannedDate||"",m.actualDate||"",pmMilestoneState(m),m.note||""]);});
+  lines.push([]);
+  lines.push(["問題清單","類型","標題","負責人","期限","優先序","狀態","說明"]);
+  pmList("issues",c.id).forEach(function(i){lines.push(["",i.type||"",i.title,i.owner||"",i.due||"",i.priority||"",i.status||"",i.desc||""]);});
+  download("專案報告-"+c.name+"-"+today()+".csv","\ufeff"+lines.map(function(r){return r.map(pmCsvCell).join(",");}).join("\r\n"),"text/csv;charset=utf-8");
+  toast("CSV 已下載（Excel 可開啟）");
+}
+function pmPrintReport(){
+  var c=pmCurrentCase(); if(!c) return;
+  var hh=pmHealth(c);
+  var showAmount=!(pmIsViewer()&&c.hideAmountForViewer!==false);
+  var period=(c.startDate||"—")+" ～ "+(c.endDate||"—")+(c.approvedDays?"（核定 "+c.approvedDays+" 天":"")+(c.extensionDays?"＋展延 "+c.extensionDays+" 天":"")+(c.approvedDays?")":"");
+  var tbl=function(head,rows){
+    return "<table><tr>"+head.map(function(x){return "<th>"+esc(x)+"</th>";}).join("")+"</tr>"+
+      (rows.length?rows.map(function(r){return "<tr>"+r.map(function(x){return "<td>"+esc(x==null?"":x)+"</td>";}).join("")+"</tr>";}).join(""):'<tr><td colspan="'+head.length+'">無</td></tr>')+"</table>";
+  };
+  var daily=DB.daily.filter(function(d){return d.caseId===c.id;}).slice()
+    .sort(function(a,b){return a.date<b.date?1:-1;}).slice(0,7);
+  printHTML("工程進度報告："+c.name,
+    "<table>"+
+    "<tr><th>工程名稱</th><td>"+esc((c.code?c.code+"・":"")+c.name)+"</td><th>業主／主辦機關</th><td>"+esc(c.client||"—")+"</td></tr>"+
+    "<tr><th>施工廠商</th><td>"+esc(c.contractor||"—")+"</td><th>監造單位</th><td>"+esc(c.supervisor||"—")+"</td></tr>"+
+    "<tr><th>工程地點</th><td>"+esc(c.address||"—")+"</td><th>契約工期</th><td>"+esc(period)+"</td></tr>"+
+    "<tr><th>契約金額</th><td>"+(showAmount?money(caseAmount(c)):"（不顯示）")+"</td><th>進度</th><td>實際 "+(hh.actual!=null?pmFmt(hh.actual)+"%":"—")+"／預定 "+(hh.planned!=null?pmFmt(hh.planned)+"%":"—")+"／偏差 "+(hh.dev!=null?pmFmt(hh.dev)+"%":"—")+"（"+hh.label+"）</td></tr>"+
+    (c.performanceNote?"<tr><th>履約備註</th><td colspan='3'>"+esc(c.performanceNote)+"</td></tr>":"")+"</table>"+
+    "<h3>一、WBS 工項進度</h3>"+tbl(["代碼","工項","權重%","完成%","預定起訖","數量"],
+      pmItems(c.id).map(function(i){return [i.code||"",i.name,i.weight,i.progress,(i.plannedStart||"—")+"～"+(i.plannedEnd||"—"),i.qtyNote||""];}))+
+    "<h3>二、里程碑</h3>"+tbl(["名稱","預定日","實際達成日","狀態"],
+      pmList("milestones",c.id).map(function(m){return [m.name,m.plannedDate||"—",m.actualDate||"—",pmMilestoneState(m)];}))+
+    "<h3>三、待解決問題</h3>"+tbl(["類型","標題","負責人","期限","優先序","狀態"],
+      pmOpenIssues(c.id).map(function(i){return [i.type||"",i.title,i.owner||"—",i.due||"—",i.priority||"",i.status||""];}))+
+    "<h3>四、落後原因與對策</h3>"+tbl(["落後原因","對策","負責人","期限","狀態"],
+      pmList("delayNotes",c.id).filter(function(d){return d.status!=="已完成";})
+        .map(function(d){return [d.reason,d.countermeasure||"",d.owner||"—",d.due||"—",d.status||""];}))+
+    "<h3>五、近期施工日誌摘要（最近 7 筆）</h3>"+
+    (daily.length?daily.map(function(d){return "<p>"+esc(d.date)+"・"+esc(d.weather||"")+"<br>"+esc(dailyWorkText(d))+"</p>";}).join(""):"<p>無</p>")+
+    "<table><tr><th>施工廠商簽章</th><th>監造單位簽章</th><th>業主簽章</th></tr><tr><td style='height:64px'></td><td></td><td></td></tr></table>"+
+    "<p style='color:#666;font-size:12px'>本報告由工程工地管理（公版）"+APP_VERSION+" 依 WBS、里程碑、問題、落後對策與施工日誌自動彙整。</p>");
 }
 
 /* ================= 排程派工 ================= */
@@ -5523,7 +5934,7 @@ function vSettings(){
     '<label class="btn ghost" style="cursor:pointer">匯入 JSON 備份<input type="file" accept=".json,application/json" style="display:none" onchange="importJSON(this)"></label>'+
     '<button class="btn ghost" onclick="exportHTML(false)">匯出空白公版 HTML</button>'+
     '<button class="btn ghost" onclick="exportHTML(true)">匯出含資料 HTML</button></div>'+
-    '<p class="small muted">版本：'+APP_VERSION+'。JSON 備份 v4 包含案件契約工期、施工日誌八欄與簽章、材料紀錄、四分類範本、檢查紀錄、監造六模組表單、進度數量與照片本體（檔案會較大）；可匯入舊版公版備份與主空間備份 v4（主空間照片／圖面僅有中繼資料，不建立破圖紀錄）。匯入依各紀錄更新時間合併，不覆蓋較新的紀錄。單一 HTML 檔可直接傳給別人開啟使用；「含資料」版會把目前資料（含帳號雜湊）一起打包，分享前請確認內容。API Key 不會被匯出到備份或 HTML。</p></div>';
+    '<p class="small muted">版本：'+APP_VERSION+'。JSON 備份 v5 包含專案報告（WBS／里程碑／問題／文件／會議／落後對策／聯絡人）、案件契約工期、施工日誌八欄與簽章、材料紀錄、四分類範本、檢查紀錄、監造六模組表單、進度數量與照片本體（檔案會較大）；可匯入舊版公版備份（v4／v5）與主空間備份 v4（主空間照片／圖面僅有中繼資料，不建立破圖紀錄）。匯入依各紀錄更新時間合併，不覆蓋較新的紀錄。單一 HTML 檔可直接傳給別人開啟使用；「含資料」版會把目前資料（含帳號雜湊）一起打包，分享前請確認內容。API Key 不會被匯出到備份或 HTML。</p></div>';
   h+='<div class="card"><h2>PWA 安裝與部署</h2>'+
     '<p class="small"><b>PWA 安裝／離線與 Android 原生功能（浮動視窗、通知連動）在本單一 HTML 公版未實作。</b>頁面僅預留 manifest 與 service worker 註冊程式碼；匯出 HTML 部署到 GitHub Pages 等 HTTPS 靜態空間，並把 manifest.json 與 sw.js 放在同目錄後，才可「加入主畫面」安裝並離線開啟。Android 原生功能需另行打包 APK。</p>'+
     '<div class="row"><button class="btn ghost" onclick="downloadManifest()">下載 manifest.json</button>'+
@@ -5778,13 +6189,13 @@ function convertMainBackupV4(src){
 function exportJSON(){
   var copy=JSON.parse(JSON.stringify(DB));
   copy.app="工程工地管理（公版）";
-  copy.version=4;
-  copy.backupVersion=4;
+  copy.version=5;
+  copy.backupVersion=5;
   copy.exportedAt=new Date().toISOString();
   copy.note="資料存於使用者瀏覽器 localStorage；備份不含 API Key。";
   copy.settings.apiKey=""; copy.session=null;
-  download("gongdi-backup-v4-"+today()+".json", JSON.stringify(copy,null,2), "application/json");
-  toast("備份 v4 已匯出（不含 API Key）");
+  download("gongdi-backup-v5-"+today()+".json", JSON.stringify(copy,null,2), "application/json");
+  toast("備份 v5 已匯出（不含 API Key）");
 }
 function mergeCollection(local,incoming){
   var byId={};
@@ -5816,6 +6227,7 @@ function mergeDB(incoming){
     add(mergeCollection(DB[k],incoming[k]));
   });
   PW_COLLS.forEach(function(k){ add(mergeCollection(DB.pw[k],incoming.pw[k])); });
+  PM_COLLS.forEach(function(k){ add(mergeCollection(DB.pm[k],incoming.pm[k])); });
   Object.keys(incoming.flow||{}).forEach(function(caseId){
     if(!DB.flow[caseId]) DB.flow[caseId]={};
     Object.keys(incoming.flow[caseId]||{}).forEach(function(step){
@@ -5838,7 +6250,7 @@ function importJSON(input){
         d=convertMainBackupV4(d);
         fromMain=true;
       }
-      if(!d||(d.v!==1&&d.backupVersion!==4&&d.version!==4)||!Array.isArray(d.cases)){
+      if(!d||(d.v!==1&&d.backupVersion!==4&&d.backupVersion!==5&&d.version!==4&&d.version!==5)||!Array.isArray(d.cases)){
         throw new Error("格式不符");
       }
       askSure("匯入將依各紀錄的更新時間與目前本機資料合併（不覆蓋較新的紀錄），匯入後需重新登入。"+
@@ -5914,7 +6326,7 @@ function downloadManifest(){
 }
 function downloadSW(){
   download("sw.js",
-    "const CACHE='gongdi-v7-20261225';\n"+
+    "const CACHE='gongdi-v9-20261231';\n"+
     "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','./index.html','./manifest.json'])).then(()=>self.skipWaiting()));});\n"+
     "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>clients.claim()));});\n"+
     "self.addEventListener('fetch',e=>{e.respondWith(fetch(e.request).then(r=>{const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return r;}).catch(()=>caches.match(e.request)));});\n",
